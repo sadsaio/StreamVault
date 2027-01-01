@@ -88,7 +88,14 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          docker exec --user 12345:12345 streamvault-ci sh -eu -c 'stat -c "%a %n" /data/auth/session_secret /data/auth/nas_admin.json; test "$(stat -c %a /data/auth/session_secret)" = 600; test "$(stat -c %a /data/auth/nas_admin.json)" = 600; python -c "from streamvault.auth import AdminAuth; from pathlib import Path; a=AdminAuth(Path("/data")); assert not a.login(a.username, "wrong"); print("auth verifier reload OK")"'
+          docker exec --user 12345:12345 streamvault-ci sh -eu -c 'stat -c "%a %n" /data/auth/session_secret /data/auth/nas_admin.json; test "$(stat -c %a /data/auth/session_secret)" = 600; test "$(stat -c %a /data/auth/nas_admin.json)" = 600'
+          docker exec --interactive --user 12345:12345 streamvault-ci python - <<'PY'
+          from streamvault.auth import AdminAuth
+          from pathlib import Path
+          a = AdminAuth(Path("/data"))
+          assert not a.login(a.username, "wrong")
+          print("auth verifier reload OK")
+          PY
           docker exec streamvault-ci sh -eu -c 'fc-list :lang=zh family | head -n 5; test -n "$(fc-list :lang=zh family | head -n 1)"; ffmpeg -hide_banner -encoders 2>/dev/null | grep -E "libx264| aac " | head -n 6'
 
       - name: Save container logs
