@@ -142,7 +142,9 @@ class Api:
     async def cloud_status(self,request):
         async def run():
             refresh=request.query_params.get("refresh") in ("1","true")
-            return JSONResponse({"ok":True,"cloud":self.cloud.status(refresh)})
+            state=self.cloud.status(refresh)
+            state["vault_protection"]=self.cloud.vault.protection_label()
+            return JSONResponse({"ok":True,"cloud":state})
         return await self.wrap(run)
     async def cloud_connect(self,request):
         async def run():
