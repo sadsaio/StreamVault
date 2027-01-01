@@ -79,7 +79,10 @@ jobs:
         shell: bash
         run: |
           set -euo pipefail
-          python deploy/nas/smoke_test.py --base-url http://127.0.0.1:18765 --password-file work/ci-data/auth/initial_admin_password.txt --expect-container
+          # The credential is intentionally 0600 for UID 12345. Execute the test as that
+          # same non-root user inside the container, over the real loopback listener.
+          docker exec --interactive --user 12345:12345 streamvault-ci \
+            python - --base-url http://127.0.0.1:8765 --password-file /data/auth/initial_admin_password.txt --expect-container < deploy/nas/smoke_test.py
 
       - name: Verify generated secret permissions, encrypted vault and media stack
         shell: bash
