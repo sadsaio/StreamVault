@@ -103,8 +103,6 @@ def main():
     check(True, "old password rejected after rotation")
     _, _, body = call("POST", "/api/auth/login", {"username": username, "password": replacement}, expected=(200,))
     check(json.loads(body)["ok"] is True, "new password authenticates")
-    code, _, _ = call("POST", "/api/auth/logout", expected=(200,)); check(code == 200, "logout endpoint succeeds")
-    status = obj("GET", "/api/auth/status"); check(status["authenticated"] is False, "browser cookie cleared by logout")
     diagnostics = obj("GET", "/api/diagnostics")["diagnostics"]
     checks = {item["name"]: item for item in diagnostics["checks"]}
     check(bool(diagnostics["ffmpeg_path"]) and diagnostics["encoders"].get("libx264") and diagnostics["encoders"].get("aac"), "FFmpeg with libx264 + AAC discovered")
@@ -115,6 +113,8 @@ def main():
     if args.expect_container:
         check(diagnostics["runtime_dir"] == "/data" and diagnostics["python"].startswith("3.13."), "container runtime uses /data and Python 3.13")
         check(diagnostics["ffmpeg_path"] == "/usr/bin/ffmpeg", "container uses distro FFmpeg")
+    code, _, _ = call("POST", "/api/auth/logout", expected=(200,)); check(code == 200, "logout endpoint succeeds")
+    status = obj("GET", "/api/auth/status"); check(status["authenticated"] is False, "browser cookie cleared by logout")
     print("NAS_SMOKE_ALL_PASS", flush=True)
 
 
