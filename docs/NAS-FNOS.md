@@ -1,0 +1,144 @@
+# 飞牛 fnOS / Linux 容器部署指南
+
+StreamVault `1.1.5` 的 NAS 发行形态是一个**无桌面窗口的 Linux 容器**：浏览器访问暖纸色工作台，FFmpeg、Python、中文字体、streamget 与 yt-dlp 都在镜像内。它面向飞牛 fnOS（以及任何支持 Docker Compose 的 Linux NAS），不是把 Windows 安装包放进容器，也不需要 Wine、WebView2 或 Windows 许可证。
+
+- 镜像：`ghcr.io/sadsaio/streamvault:nas-1.1.5`（版本固定）；`ghcr.io/sadsaio/streamvault:nas-latest`（随 main 主干更新）。
+- 架构：`linux/amd64`、`linux/arm64`，由 GitHub Actions 构建并发布到 GHCR。
+- 所有业务页面、API、录制与 OpenList 归档都留在同一个进程；容器只额外负责启动时降权、健康检查与重启。
+- 仓库内 [`compose.yaml`](../compose.yaml) 是推荐部署入口，不需要克隆整套源码，也不需要在本机构建。
+
+## 1. 准备目录
+
+用 SSH 登录 NAS，或从 fnOS 的终端进入一个普通账号。下面以 `~/streamvault` 为例；想放到 `/vol1/1000/docker/StreamVault` 等位置时，自行替换并为该账号准备可写目录。
+
+```bash
+mkdir -p ~/streamvault/data ~/streamvault/recordings
+cd ~/streamvault
+curl -fL --retry 3 https://raw.githubusercontent.com/sadsaio/StreamVault/main/compose.yaml -o compose.yaml
+```
+
+也可以只从浏览器下载这一份 `compose.yaml`，在 fnOS 的 Docker / Compose 界面新建项目并粘贴内容。`data` 是应用数据库、配置、认证、日志所在卷；`recordings` 单独存放录像。两者都必须持久化，重建容器不会自动迁移或删除它们。
+
+确认 fnOS 的架构与 Docker：
+
+```bash
+uname -m                  # x86_64 -> amd64；aarch64 -> arm64
+docker --version
+docker compose version
+```
+
+x86_64 与 ARM64 都使用同一个 Compose 文件；Docker 会自动拉取匹配架构的镜像。若系统只有旧版 `docker-compose`，可将下文命令中的 `docker compose` 改为带连字符的版本；也可以直接在 fnOS 的 Compose 项目界面执行同样的启动、日志与停止操作。
+
+## 2. 启动
+
+默认配置直接启动即可：
+
+```bash
+cd ~/streamvault
+docker compose pull
+docker compose up -d
+docker compose ps
+```
+
+默认监听 `0.0.0.0:8765`，容器名 `streamvault`，重启策略 `unless-stopped`。首次启动会下载 / 解压镜像、创建环境并自检，通常几十秒；可用下面命令等待健康状态并观察日志：
+
+```bash
+docker inspect --format '{{.State.Health.Status}}' streamvault
+docker compose logs --tail=80 -f streamvault
+```
+
+`healthy` 且日志出现“星舷录播后端启动”“录制引擎已启动”后，在同一局域网的浏览器打开 `http://NAS_ADDRESS:8765/`。把 `NAS_ADDRESS` 换成 NAS 的实际局域网 IP 或主机名；不需要给 NAS 配显示器。
+
+### 可选：环境变量
+
+需要在 Compose 项目旁新建 `.env` 时才写以下项；不改则全部取默认值。
+
+| 变量 | 默认 | 说明 |
+| --- | --- | --- |
+| `STREAMVAULT_HTTP_PORT` | `8765` | NAS 对外 HTTP 端口；在 fnOS 设置反向代理后可改映射。 |
+| `STREAMVAULT_BIND` | `0.0.0.0` | 主机监听地址。如果本机有反向代理，可改 `127.0.0.1` 避免绕过 TLS。 |
+| `STREAMVAULT_DATA_PATH` | `./data` | 主机 `/data`：DB、配置、管理员哈希、加密密钥、日志。可改为绝对路径。 |
+| `STREAMVAULT_RECORDINGS_PATH` | `./recordings` | 主机 `/recordings`：完成的录像、字幕与压制产物。可改为绝对路径。 |
+| `PUID` / `PGID` | `1000` / `1000` | 容器后台进程与输出文件的数字 UID / GID。填 `id -u`、`id -g` 的数值，方便通过 SMB/ACL 访问录像。启动脚本会把 `/data` 递归和 `/recordings` 根目录归到该用户。 |
+| `TZ` | `Asia/Shanghai` | 日志、计划录制与文件时间使用的时区。 |
+| `STREAMVAULT_COOKIE_SECURE` | `0` | 登录 Cookie 是否仅通过 HTTPS 发送。**只有**用户已经通过可信 HTTPS 访问时才改 `1`；纯 HTTP 局域网保持 `0`，否则浏览器不会回传登录态。 |
+
+例如：
+
+```dotenv
+STREAMVAULT_HTTP_PORT=8765
+STREAMVAULT_DATA_PATH=/vol1/1000/docker/StreamVault/data
+STREAMVAULT_RECORDINGS_PATH=/vol1/1000/docker/StreamVault/recordings
+PUID=1000
+PGID=1000
+TZ=Asia/Shanghai
+```
+
+修改 `.env` 后执行 `docker compose up -d --force-recreate`。如果您的 fnOS 存储池把目录挂到其他路径，以实际挂载点为准，不要机械照抄示例路径。
+
+## 3. 第一次登录
+
+从 `1.1.5` 起，监听非回环地址默认强制管理员认证。首次启动会在私有数据卷生成随机初始口令，不写入镜像层，也不会出现在浏览器或 API 响应里。终端查看：
+
+```bash
+docker exec streamvault sh -c 'cat /data/auth/initial_admin_password.txt'
+```
+
+文件内依次是用户名（默认 `admin`）、一次性随机密码及使用说明。打开 `http://NAS_ADDRESS:8765/`，用这组凭据登录；随后到 **设置 → NAS 访问保护（管理员登录）** 修改为自己的强密码（至少 12 个字符）。修改成功会自动删除初始口令文件、轮换会话密钥并注销旧浏览器会话。
+
+- 不要把初始文件、自己的密码、`/data/auth/session_secret` 或任何备份贴到 Issue、聊天或公开网盘。
+- 改密后不需要重启；以后管理员用户名、scrypt 校验哈希、会话密钥都从 `/data/auth/` 持久化读取。
+- 也可在首次启动前预设 `STREAMVAULT_ADMIN_PASSWORD` 或指向 Docker Secret 文件的 `STREAMVAULT_ADMIN_PASSWORD_FILE`，但不要把明文密码提交到 Git。一旦在网页中改过密码，之后启动时不要再保留旧值的 `STREAMVAULT_ADMIN_PASSWORD`：非空环境变量优先，会把管理员改回环境变量所指的口令；首次引导后请删除该变量。
+- 忘记密码时：先 `docker compose stop streamvault`，备份并移走主机数据卷的 `auth/nas_admin.json` 与 `auth/session_secret`，再启动就会生成新的随机初始凭据。这是管理员权限级别的恢复操作；不要把旧文件交给他人。
+
+## 4. 在飞牛上怎样使用
+
+NAS 版保留与 Windows 版相同的浏览器工作台、暖纸 / 墨色 / 信号橙界面、监控录制、分片、录像库与播放、FFmpeg 压制、水印 / 时间戳 / ASS 弹幕、计划录制、OpenList 云归档与自动队列。界面通过浏览器访问，没有 Windows 原生标题栏或 WebView2，也没有浏览器弹窗式登录窗口。
+
+| 项目 | NAS 容器现状 |
+| --- | --- |
+| 无界面运行 / 自动重启 / 健康检查 | 支持；`tini` 转发信号，后端直接运行在降权用户下。 |
+| Python 3.13、FFmpeg + libx264/AAC、Noto CJK 字体、Node.js | 内置。 |
+| 监控、录制、压制、字幕、OpenList 加密存储 | Linux 代码路径已接入；自动化工作流在真实容器内验证导入、运行状态、认证与媒体工具。 |
+| B 站投稿 | NAS 镜像**没有内置 biliup 上传内核**；投稿页停留在“未配置上传内核”时只影响向 B 站投递，录制、压制、弹幕与 OpenList 归档仍可用。Windows 版有独立投稿内核。 |
+| 硬件编码 | 默认软件编码 libx264/AAC，不要求直通核显；硬件加速不是本镜像的默认配置。 |
+| 公网 | 默认是可信局域网自托管服务。没有内置 HTTPS，不应直接把 8765 明文映射到公网；远程访问请走 VPN 或正确配置 TLS 的反向代理。 |
+
+OpenList 的管理员密码在 Linux 上使用 AES-256-GCM 加密后落盘，密钥文件与密文分开存放并限制为当前 UID 可读（目录/密钥 `0600`）。这避免 `/data` 备份里出现明文密码，但**不是硬件保险箱**：拥有整个数据卷与本机 root 权限的人仍可读取密钥，请限制 fnOS 共享权限并保护备份。接口仍只把凭据发往您填写的 OpenList 地址。
+
+## 5. 运维与升级
+
+```bash
+cd ~/streamvault
+docker compose logs --tail=100 streamvault       # 应用日志
+docker logs streamvault                          # 含启动脚本信息；UID/GID 由 CI 直接读 /proc 校验
+docker stats --no-stream streamvault             # CPU / 内存
+docker compose restart streamvault               # 保留卷
+docker compose down                              # 停止并移除容器，不删除绑定目录
+```
+
+升级到同系列新构建：先备份数据卷与录像索引，执行 `docker compose pull && docker compose up -d`。固定版本标签适合稳定运行；`nas-latest` 随 main 自动发布，升级前请阅读提交说明。版本 `1.1.5` Windows 桌面版和 NAS 版共用 API / 数据模型，但 Windows DPAPI 密文不能直接解密到 Linux，迁移时建议将既有数据放在单独目录，重新在 NAS 上录入 OpenList 凭据；不要把旧安装器或 `.exe` 挂进容器。
+
+### 端口或权限排错
+
+- `port is already allocated`：改 `STREAMVAULT_HTTP_PORT`，或确认 8765 未被其他容器占用。
+- 日志 `无法写入 /data` / UID 校验失败：检查 `.env` 中 PUID / PGID 是否为数字 1–60000，并确认数据卷位于支持 Linux 权限的本地文件系统。容器入口需要 chown（Compose 已授予最小 `CHOWN/SETUID/SETGID`，其他能力全部移除）。
+- 大量历史数据导致首次启动较久：入口会递归给 `/data` 修正属主，可能随 SQLite、日志与缓存体量变慢；录像目录只处理根属主，不遍历全部录像。
+- 登录页循环或 Cookie 不保存：先确认使用 `http://NAS_ADDRESS:8765` 且 `STREAMVAULT_COOKIE_SECURE=0`；只有配置 HTTPS 后启用 Secure。不要把含特殊字符的密码粘贴到 shell 变量。
+- 云归档凭据加密异常或密钥丢失：停止容器，保留 `/data` 整卷备份再调查，不要删除 `openlist_secret.*` 后继续写入。
+
+## 6. 可信度与复现验证
+
+NAS 容器不是仅凭 `Dockerfile` 语法推断可用。仓库工作流 [`.github/workflows/nas-image.yml`](../.github/workflows/nas-image.yml) 在 Linux 上：
+
+1. 用 Python 3.13 安装 `requirements-nas.txt`，运行完整单元/集成回归，包括 POSIX AES-256-GCM 圆环与篡改拒绝。
+2. 真正 `docker build` amd64 镜像，以非默认 UID/GID、`no-new-privileges` 与仅三个文件属主相关 capabilities 启动。
+3. 检查后台 Python 进程实际 UID/GID、数据卷属主、密钥文件 `0600`、FFmpeg 的 libx264/AAC、Noto CJK 字体、Node.js 及 streamget / yt-dlp 导入。
+4. 用无第三方依赖的黑盒 HTTP 脚本 [deploy/nas/smoke_test.py](../deploy/nas/smoke_test.py) 对运行中的真实容器测试匿名拒绝、防缓存头、Cookie、错误口令限速、正确登录、改密、旧会话失效、退出、诊断与云归档加密标签。
+5. 仅验证通过后才构建并推送 `linux/amd64` 与 `linux/arm64` 镜像清单到 GHCR。
+
+边界：自动化真实执行的是 amd64 容器；arm64 由 Buildx/QEMU 交叉构建并核对清单，不宣称已在每一种飞牛硬件上逐台实机测试。当前自动化不等于实际公网推流平台、长时间录制、硬件转码或 B 站上传任务已在 NAS 全量兼容；这些应以实际功能回归为准。镜像未包含 Windows 商业签名或杀软认证。GitHub Actions 的运行记录和 GHCR 清单是构建与测试状态的事实来源。
+
+## 许可
+
+StreamVault 项目源代码为 MIT；镜像中的 Python、FFmpeg、Noto 字体及其他依赖各自遵循其许可。参见仓库 [`LICENSE`](../LICENSE) 与 [`THIRD_PARTY_NOTICES.md`](../THIRD_PARTY_NOTICES.md)。本文件提供部署与运维说明，不改变任何第三方许可。

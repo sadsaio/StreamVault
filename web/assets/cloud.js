@@ -55,7 +55,7 @@
         <div class="cl-field"><label for="cloudRoot">云端保存目录</label><input class="cl-input" id="cloudRoot" type="text" spellcheck="false" autocomplete="off" placeholder="/录播归档"><span class="cl-hint">所有归档都保存在挂载目录内的这个路径下。</span></div>
         <div class="cl-field"><label for="cloudTemplate">文件夹模板</label><input class="cl-input" id="cloudTemplate" type="text" spellcheck="false" autocomplete="off" placeholder="{{platform}}/{{anchor}}/{{date}}/{{filename}}"><span class="cl-hint">可用变量：<code>{{platform}}</code> 平台 · <code>{{anchor}}</code> 主播名 · <code>{{date}}</code> 日期 · <code>{{filename}}</code> 文件名</span></div>
         <div class="cl-prefs-actions"><span class="cl-dirty clean" id="cloudDirty">${svg("check")} 已与运行配置同步</span><button class="btn primary" type="submit" id="cloudSaveSettings">${svg("check")}<span>保存设置</span></button></div>
-        <p class="cl-footnote">${svg("lock")} <span>管理员密码由 Windows DPAPI 加密保存，仅当前 Windows 用户可解密。网页只保存连接地址，不保存密码或令牌。</span></p>
+        <p class="cl-footnote">${svg("lock")} <span>管理员密码由本机凭据库加密保存，仅服务运行账户可解密。网页只保存连接地址，不保存密码或令牌。</span></p>
       </form>
     </div>
     <div class="section-head cl-queue-head"><div><h2>归档队列</h2><span id="cloudQueueLabel">0 条记录</span></div><button type="button" class="btn ghost small" data-cact="refreshQueue">${svg("refresh")} 刷新队列</button></div>
@@ -115,7 +115,7 @@
             <label class="cl-field"><span>管理员账号</span><input class="cl-input" id="cloudUser" name="cloud-user" type="text" spellcheck="false" autocomplete="off" placeholder="admin" value="${h(username)}" required></label>
             <label class="cl-field"><span>管理员密码</span><span class="cl-input-wrap"><input class="cl-input" id="cloudPass" name="cloud-pass" type="password" autocomplete="off" placeholder="${saved ? "留空则沿用已保存密码" : "只保存在这台电脑上"}"><button type="button" class="cl-eye" data-cact="togglePass" aria-label="显示或隐藏密码" title="显示或隐藏密码">${svg("eye")}</button></span></label>
             <label class="cl-field full"><span>存储名称 <small>OpenList 后台挂载的存储名</small></span><input class="cl-input" id="cloudStorage" name="cloud-storage" type="text" spellcheck="false" autocomplete="off" placeholder="baidu" value="${h(storage)}" required></label></div>
-          <p class="cl-form-note">${svg("lock")} 密码使用 Windows DPAPI 加密，仅当前 Windows 用户可解密；不会写入日志，也不会发送到非 OpenList 的地址。</p><div class="cl-form-error${error ? "" : " cl-hidden"}" id="cloudConnectError" role="alert">${h(error || "")}</div>
+          <p class="cl-form-note">${svg("lock")} 密码使用本机凭据库加密，仅服务运行账户可解密；不会写入日志，也不会发送到非 OpenList 的地址。</p><div class="cl-form-error${error ? "" : " cl-hidden"}" id="cloudConnectError" role="alert">${h(error || "")}</div>
           <div class="cl-form-actions"><button type="submit" class="btn primary" id="cloudConnectBtn" data-label="${editing ? "保存并重新连接" : (saved ? "重新连接" : "连接并开始使用")}">${svg("link")}<span>${editing ? "保存并重新连接" : (saved ? "重新连接" : "连接并开始使用")}</span></button>${editing ? '<button type="button" class="btn ghost cl-cancel" data-cact="cancelConnect">返回云归档</button>' : ""}</div>
           <p class="cl-form-sign">${saved ? "凭据已加密保存" : "兼容 OpenList 4.x"} · ${svg("shield")} 令牌由本机后台自动获取与续期</p>
         </form>

@@ -1,0 +1,10 @@
+# StreamVault on Linux / fnOS. No GUI, WebView2, or Windows binaries.
+starlette==1.10.0
+uvicorn==0.54.0
+httpx[http2]==0.28.1
+requests==2.34.2
+pillow==12.3.0
+qrcode==8.2
+cryptography==50.0.0
+streamget==4.0.10
+yt-dlp==2026.12.12

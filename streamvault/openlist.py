@@ -1,6 +1,6 @@
-"""OpenList client and Windows DPAPI credential vault (no third-party crypto dependency)."""
+"""OpenList client with a local encrypted credential vault (Windows DPAPI / Linux AES-256-GCM)."""
 from __future__ import annotations
-import base64, ctypes, json, os, threading
+import base64, ctypes, json, os, secrets, threading
 from pathlib import Path
 from urllib.parse import quote, urlsplit
 import requests
@@ -47,24 +47,91 @@ def _dpapi(data: bytes, protect: bool) -> bytes:
 
 
 class CredentialVault:
-    """Encrypt username/password to the current Windows user. No plaintext fallback."""
+    """Protect OpenList credentials locally; never fall back to plaintext.
+
+    Windows keeps the existing DPAPI format bound to the current Windows user.
+    NAS/Linux uses AES-256-GCM with a per-data-volume 256-bit key file (0600).
+    The Linux key is stored beside the ciphertext; it protects against accidental
+    disclosure of config/database copies and casual disk inspection, not against
+    a process running as the same NAS account or root. Protect the data volume.
+    """
+    AAD = b"StreamVault.OpenList.v2"
+
     def __init__(self, path: Path):
         self.path = Path(path)
 
+    @property
+    def protection_label(self) -> str:
+        return "Windows DPAPI（仅当前 Windows 用户可解密）" if os.name == "nt" else "AES-256-GCM（密钥仅保存在本机数据卷）"
+
+    @property
+    def _key_path(self) -> Path:
+        return self.path.with_name(self.path.name + ".key")
+
+    def _linux_key(self, create: bool) -> bytes:
+        if self._key_path.exists():
+            try:
+                raw = base64.urlsafe_b64decode(self._key_path.read_text(encoding="ascii").strip() + "===")
+                if len(raw) == 32: return raw
+            except Exception:
+                pass
+            raise CredentialError("OpenList 凭据密钥文件损坏，请重新连接以生成新的加密凭据")
+        if not create:
+            raise CredentialError("OpenList 凭据密钥缺失，请重新连接以生成新的加密凭据")
+        raw = secrets.token_bytes(32)
+        self._key_path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = self._key_path.with_name(self._key_path.name + ".tmp-" + secrets.token_hex(4))
+        fd = os.open(str(tmp), os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+        try:
+            with os.fdopen(fd, "wb") as fh: fh.write(base64.urlsafe_b64encode(raw))
+            try: os.chmod(tmp, 0o600)
+            except OSError: pass
+            os.replace(tmp, self._key_path)
+        finally:
+            try: tmp.unlink()
+            except FileNotFoundError: pass
+        return raw
+
     def save(self, username: str, password: str):
         payload = json.dumps({"username": username, "password": password}, ensure_ascii=False).encode("utf-8")
-        sealed = _dpapi(payload, True)
-        doc = json.dumps({"version": 1, "scheme": "windows-dpapi", "blob": base64.b64encode(sealed).decode("ascii")}).encode("ascii")
         self.path.parent.mkdir(parents=True, exist_ok=True)
-        tmp = self.path.with_suffix(".tmp")
-        tmp.write_bytes(doc); os.replace(tmp, self.path)
+        try:
+            if os.name == "nt":
+                sealed = _dpapi(payload, True)
+                doc = json.dumps({"version": 1, "scheme": "windows-dpapi", "blob": base64.b64encode(sealed).decode("ascii")}).encode("ascii")
+            else:
+                from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+                nonce = secrets.token_bytes(12)
+                sealed = AESGCM(self._linux_key(True)).encrypt(nonce, payload, self.AAD)
+                doc = json.dumps({"version": 2, "scheme": "posix-aes-256-gcm", "nonce": base64.urlsafe_b64encode(nonce).decode("ascii"), "ciphertext": base64.urlsafe_b64encode(sealed).decode("ascii")}).encode("ascii")
+            tmp = self.path.with_name(self.path.name + ".tmp-" + secrets.token_hex(4))
+            fd = os.open(str(tmp), os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
+            try:
+                with os.fdopen(fd, "wb") as fh: fh.write(doc)
+                try: os.chmod(tmp, 0o600)
+                except OSError: pass
+                os.replace(tmp, self.path)
+            finally:
+                try: tmp.unlink()
+                except FileNotFoundError: pass
+        except CredentialError:
+            raise
+        except Exception as exc:
+            raise CredentialError("无法加密保存 OpenList 凭据") from exc
 
     def load(self) -> dict | None:
         if not self.path.exists(): return None
         try:
             doc = json.loads(self.path.read_text(encoding="ascii"))
-            if doc.get("version") != 1 or doc.get("scheme") != "windows-dpapi": raise ValueError("unsupported vault format")
-            raw = _dpapi(base64.b64decode(doc["blob"]), False)
+            if os.name == "nt":
+                if doc.get("version") != 1 or doc.get("scheme") != "windows-dpapi": raise ValueError("unsupported vault format")
+                raw = _dpapi(base64.b64decode(doc["blob"]), False)
+            else:
+                if doc.get("version") != 2 or doc.get("scheme") != "posix-aes-256-gcm": raise ValueError("unsupported vault format")
+                from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+                nonce = base64.urlsafe_b64decode(doc["nonce"]); sealed = base64.urlsafe_b64decode(doc["ciphertext"])
+                if len(nonce) != 12: raise ValueError("invalid nonce")
+                raw = AESGCM(self._linux_key(False)).decrypt(nonce, sealed, self.AAD)
             obj = json.loads(raw.decode("utf-8"))
             if not isinstance(obj.get("username"), str) or not isinstance(obj.get("password"), str): raise ValueError("invalid vault payload")
             return {"username": obj["username"], "password": obj["password"]}
@@ -77,6 +144,9 @@ class CredentialVault:
         try: self.path.unlink()
         except FileNotFoundError: pass
         except OSError as exc: raise CredentialError(f"无法清除 OpenList 凭据：{exc}") from exc
+        try: self._key_path.unlink()
+        except FileNotFoundError: pass
+        except OSError: pass
 
 
 class _ProgressReader:

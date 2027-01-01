@@ -1,0 +1,6 @@
+# Text formats consumed by Linux containers and CI must stay LF even on Windows checkouts.
+*.sh text eol=lf
+Dockerfile text eol=lf
+*.yml text eol=lf
+*.yaml text eol=lf
+deploy/nas/smoke_test.py text eol=lf

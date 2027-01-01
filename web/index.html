@@ -85,6 +85,19 @@
           <div id="settingsGroups"></div>
           <div class="savebar"><div><b>修改后记得保存</b><span id="dirtyText">配置保存在本机 runtime/config.json，凭据不会写入日志。</span></div><button type="button" class="btn ghost" id="reloadCfgBtn">还原</button><button type="submit" class="btn primary" id="saveCfgBtn">保存并应用</button></div>
         </form>
+        <div class="panel nas-security" id="nasSecurity" hidden>
+          <div class="panel-title"><div class="btile amber">锁</div><div><h2>管理员访问</h2><p>NAS 上的录制、凭据和归档设置由管理员密码保护。</p></div><span class="nas-identity"><i></i>已登录 · <b id="nasAdminName">admin</b></span></div>
+          <div class="nas-security-body">
+            <form id="nasPasswordForm" class="nas-password-form" autocomplete="off" novalidate>
+              <label for="nasCurrentPassword"><span>当前密码</span><input id="nasCurrentPassword" type="password" autocomplete="current-password" maxlength="1024" placeholder="验证当前管理员密码" required></label>
+              <label for="nasNewPassword"><span>新密码</span><input id="nasNewPassword" type="password" autocomplete="new-password" minlength="12" maxlength="1024" placeholder="至少 12 个字符" required></label>
+              <label for="nasConfirmPassword"><span>确认新密码</span><input id="nasConfirmPassword" type="password" autocomplete="new-password" minlength="12" maxlength="1024" placeholder="再次输入新密码" required></label>
+              <button class="btn primary" id="nasPasswordBtn" type="submit">更新密码</button>
+            </form>
+            <div class="nas-security-foot"><p>可使用中英文、数字与符号的随机长密码。初始密码文件会在修改成功后自动移除；新密码不会回显或写入日志。</p><button class="btn ghost small" id="nasLogoutBtn" type="button">退出当前会话</button></div>
+            <div class="nas-password-msg" id="nasPasswordMsg" role="status" hidden></div>
+          </div>
+        </div>
         <div class="panel diag-panel"><div class="panel-title"><div class="btile green">诊</div><div><h2>运行环境自检</h2><p>检查 FFmpeg、编码器、提取器与可选上传内核是否就绪。</p></div><button type="button" class="btn ghost small" id="diagBtn">开始自检</button></div><div id="diagResult" class="diag-result muted">尚未运行自检。</div></div>
       </section>
 

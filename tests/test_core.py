@@ -39,7 +39,8 @@ class ConfigurationTests(unittest.TestCase):
         self.assertNotIn("unknown", cfg)
 
     def test_defaults_are_relative_to_application_directory(self):
-        self.assertEqual(config.RECORDINGS_DIR, ROOT / "recordings")
+        expected = ROOT / "recordings" if sys.platform == "win32" else config.RUNTIME_DIR / "recordings"
+        self.assertEqual(config.RECORDINGS_DIR, expected)
         self.assertEqual(str(config.RECORDINGS_DIR), config.DEFAULTS["recording"]["save_path"])
 
 

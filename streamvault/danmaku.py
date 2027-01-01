@@ -4,6 +4,7 @@ import json, re, threading, time, unicodedata
 from datetime import datetime
 from pathlib import Path
 import httpx
+from .config import DEFAULT_FONT
 
 class DanmakuRecorder:
     """Polls public room history while a Bilibili recording runs, stores JSONL events."""
@@ -78,7 +79,7 @@ def _ass_time(seconds: float) -> str:
 def write_ass(events: list[dict], path: Path, cfg: dict, width: int = 1920, height: int = 1080) -> int:
     """Render filtered chat into a styled ASS file. Returns rendered line count."""
     d = cfg.get("danmaku", {}); path = Path(path); path.parent.mkdir(parents=True, exist_ok=True)
-    events = filter_events(events, cfg); font = str(d.get("font") or "Microsoft YaHei").replace(",", " ")
+    events = filter_events(events, cfg); font = str(d.get("font") or DEFAULT_FONT).replace(",", " ")
     size = int(d.get("font_size", 41)); alpha = int(round((1 - max(0, min(100, int(d.get("opacity", 80))) / 100)) * 255))
     primary = f"&H{alpha:02X}FFFFFF"; bold = -1 if d.get("bold") else 0; margin = int(d.get("top_margin", 12)); spacing = int(d.get("line_spacing", 3)); dur = float(d.get("duration", 20))
     header = f"""[Script Info]

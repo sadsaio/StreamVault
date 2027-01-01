@@ -9,7 +9,8 @@ from .constants import VERSION
 BASE_DIR = Path(__file__).resolve().parent.parent
 RUNTIME_DIR = Path(os.environ.get("STREAMVAULT_HOME") or (BASE_DIR / "runtime")).resolve()
 CONFIG_FILE = RUNTIME_DIR / "config.json"
-RECORDINGS_DIR = BASE_DIR / "recordings"
+DEFAULT_FONT = "Microsoft YaHei" if os.name == "nt" else "Noto Sans CJK SC"
+RECORDINGS_DIR = Path(os.environ.get("STREAMVAULT_RECORDINGS_DIR") or (BASE_DIR / "recordings" if os.name == "nt" else RUNTIME_DIR / "recordings")).resolve()
 
 DEFAULTS: dict[str, Any] = {
     "schema": 1,
@@ -23,11 +24,11 @@ DEFAULTS: dict[str, Any] = {
     "encoding": {
         "enabled": False, "codec": "auto", "crf": 23, "preset": "fast",
         "resolution": "smart1080", "fps": 0, "video_max_kbps": 0,
-        "watermark": "", "watermark_position": "top_left", "font": "Microsoft YaHei",
+        "watermark": "", "watermark_position": "top_left", "font": DEFAULT_FONT,
         "enable_timestamp": False,
     },
     "danmaku": {
-        "record": True, "burn": False, "font": "Microsoft YaHei", "font_size": 41,
+        "record": True, "burn": False, "font": DEFAULT_FONT, "font_size": 41,
         "bold": True, "opacity": 80, "top_margin": 12, "duration": 20,
         "max_screen_ratio": 40, "line_spacing": 3, "cooldown": 2,
         "show_username": False, "filter_keywords": ["666", "关注"],
@@ -37,7 +38,7 @@ DEFAULTS: dict[str, Any] = {
     },
     "upload": {
         "enabled": False, "tid": 0, "tags": "录播,直播录像", "copyright": 2,
-        "desc": "本视频由自研录播工作台 StreamVault 自动录制与投稿。",
+        "desc": "本视频由 StreamVault 录播工作台自动录制与投稿。",
         "line": "auto", "biliup_path": "", "auto_delete_after": False,
     },
     "cloud": {
@@ -124,7 +125,7 @@ def sanitize(raw: dict, current: dict | None = None) -> dict:
     u["tid"] = int(_clamp(u.get("tid"), 0, 10000, 0)); u["copyright"] = int(_clamp(u.get("copyright"), 1, 2, 2))
     for k in ("tags", "desc", "biliup_path", "line"): u[k] = str(u.get(k) or "")
     for k in ("enabled", "auto_delete_after"): u[k] = bool(u.get(k))
-    # OpenList archive. Credentials are stored separately with Windows DPAPI, never here.
+    # OpenList archive. Credentials are stored separately in the local encrypted vault, never here.
     c = cfg["cloud"]
     from urllib.parse import urlsplit
     url = str(c.get("url") or "").strip().rstrip("/")
@@ -189,13 +190,17 @@ def ensure_runtime() -> None:
 def find_ffmpeg() -> str | None:
     env = os.environ.get("STREAMVAULT_FFMPEG")
     candidates = [env] if env else []
-    candidates += ["ffmpeg", "ffmpeg.exe"]
-    # Prefer the bundled open-source imageio build over any machine install.
-    binary_dir = BASE_DIR / "vendor" / "imageio_ffmpeg" / "binaries"
-    if binary_dir.exists():
-        candidates = [str(p) for p in binary_dir.glob("ffmpeg*.exe")] + candidates
+    candidates += [shutil.which("ffmpeg"), "/usr/bin/ffmpeg", "/usr/local/bin/ffmpeg"]
+    # Prefer the bundled Windows imageio build; Linux images install ffmpeg from distro packages.
+    if os.name == "nt":
+        binary_dir = BASE_DIR / "vendor" / "imageio_ffmpeg" / "binaries"
+        if binary_dir.exists():
+            candidates = [str(p) for p in binary_dir.glob("ffmpeg*.exe")] + candidates
     for c in candidates:
         if not c: continue
-        found = shutil.which(c) if not Path(c).is_file() else c
+        candidate = Path(c)
+        if candidate.is_file() and (os.name == "nt" or os.access(candidate, os.X_OK)):
+            return str(candidate.resolve())
+        found = shutil.which(str(c))
         if found: return str(Path(found).resolve())
     return None

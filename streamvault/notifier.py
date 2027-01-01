@@ -34,5 +34,5 @@ class Notifier:
         if channel in ("all", "telegram"): checks.append(("telegram", n.get("telegram", {}).get("enabled") and bool(n.get("telegram", {}).get("bot_token"))))
         enabled = [name for name, ok in checks if ok]
         if not enabled: return {"ok": False, "message": "没有已启用的通知渠道，请先填写并开启钉钉或 Telegram"}
-        self._deliver(cfg, "test", "StreamVault 通知测试", "这是一条来自自研录播工作台的测试消息。", {})
+        self._deliver(cfg, "test", "StreamVault 通知测试", "这是一条来自 StreamVault 录播工作台的测试消息。", {})
         return {"ok": True, "message": "测试通知已提交：" + "、".join(enabled)}

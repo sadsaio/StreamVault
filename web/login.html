@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#182328">
+  <meta name="robots" content="noindex,nofollow">
+  <title>管理员登录 · 星舷录播 StreamVault</title>
+  <link rel="icon" href="/favicon.ico" sizes="any">
+  <link rel="stylesheet" href="/assets/login.css">
+  <script src="/assets/login.js" defer></script>
+</head>
+<body>
+  <div class="login-shell">
+    <section class="login-story" aria-label="StreamVault NAS">
+      <div class="story-top">
+        <img class="brandmark" src="/assets/brandmark.svg" width="58" height="58" alt="">
+        <div><strong>星舷录播</strong><span>STREAMVAULT FOR NAS</span></div>
+      </div>
+      <div class="story-copy">
+        <span class="eyebrow"><i></i> PRIVATE BROADCAST ARCHIVE</span>
+        <h1>直播在发生，<br>档案在沉淀。</h1>
+        <p>把直播间监控、自动录制、弹幕与云归档，安放在你自己的飞牛 NAS 上。</p>
+      </div>
+      <div class="signal-map" aria-hidden="true">
+        <span class="signal-core"></span>
+        <span class="signal-ring r1"></span><span class="signal-ring r2"></span><span class="signal-ring r3"></span><span class="signal-ring r4"></span>
+        <div class="signal-readout"><span>REC</span><b>LOCAL FIRST</b><small>持续记录每一次开播</small></div>
+      </div>
+      <div class="story-foot">
+        <span><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg> 仅管理员可访问</span>
+        <span>24 / 7 自动归档</span>
+        <span>数据留在你的 NAS</span>
+      </div>
+    </section>
+    <main class="login-main">
+      <div class="login-card">
+        <div class="card-head">
+          <span class="mobile-mark"><img src="/assets/brandmark.svg" width="36" height="36" alt=""></span>
+          <p class="eyebrow">STREAMVAULT / ADMIN</p>
+          <h2>欢迎回来</h2>
+          <p id="loginSubtitle">登录后管理你的录制任务与归档空间。</p>
+        </div>
+        <form id="loginForm" novalidate>
+          <label class="field" for="username"><span>管理员账号</span><input id="username" name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" placeholder="admin" maxlength="128" required></label>
+          <label class="field" for="password"><span>密码</span><span class="password-control"><input id="password" name="password" type="password" autocomplete="current-password" placeholder="输入管理员密码" maxlength="1024" required><button id="togglePassword" type="button" aria-label="显示密码" aria-pressed="false">显示</button></span></label>
+          <div id="loginError" class="form-message error" role="alert" hidden></div>
+          <button id="loginBtn" class="submit" type="submit"><span>进入工作台</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+        </form>
+        <div class="initial-help">
+          <button type="button" id="helpToggle" aria-expanded="false" aria-controls="helpBody"><span>首次在 NAS 上登录？</span><b>查看初始密码说明</b></button>
+          <div id="helpBody" hidden>
+            <p>Compose 首次启动会把随机管理员密码写入持久化数据卷中的 <code>auth/initial_admin_password.txt</code>（容器内位于 <code>/data</code> 下）。在飞牛的文件管理中打开该文件即可查看，或执行 <code>docker compose logs streamvault</code> 查看启动提示。</p>
+            <p>登录后在「设置 → 管理员访问」修改密码；修改成功后初始密码文件会自动删除。也可以在创建容器前通过环境变量指定自己的强密码。</p>
+          </div>
+        </div>
+        <div class="card-foot"><span class="status-dot"></span><span>管理员会话已加密签名</span><i></i><span>7 天免重复登录</span></div>
+      </div>
+      <p class="login-note">星舷录播 StreamVault <span>·</span> 飞牛 NAS / Docker 版</p>
+    </main>
+  </div>
+</body>
+</html>

@@ -24,7 +24,7 @@ const ICON = {
 };
 const VIEW = {dashboard:["直播监控","粘贴链接，自动追踪开播并分片录制。"],library:["录像库","你的直播档案。预览、下载、压制与投稿。"],bili:["B 站投稿","管理账号、扫码登录与投稿队列。"],cloud:["云归档","连接 OpenList，让录像与字幕自动归档到你的云盘。"],settings:["设置","录制、转码、弹幕与投稿，一切按你的方式来。"],logs:["运行日志","查看引擎每一步的真实记录。"]};
 function toast(msg,type="info",ms=4200){ const el=document.createElement("div"); el.className="toast "+type; const s=document.createElement("span"); s.textContent=String(msg); el.appendChild(s); $("#toastWrap").appendChild(el); setTimeout(()=>{el.style.opacity="0";el.style.transform="translateX(16px)";setTimeout(()=>el.remove(),220)},ms); }
-async function api(path,opts={}){ const o={method:opts.method||"GET",headers:{}}; if(opts.body!==undefined){o.headers["Content-Type"]="application/json";o.body=JSON.stringify(opts.body)} if(opts.signal)o.signal=opts.signal; let r; try{r=await fetch(path,o)}catch(e){throw new Error("无法连接本机后端："+e.message)} let j; try{j=await r.json()}catch(e){throw new Error("后端响应格式异常（HTTP "+r.status+"）")} if(!r.ok||j.ok===false)throw new Error(j.error||j.message||("请求失败（HTTP "+r.status+"）")); return j; }
+async function api(path,opts={}){ const o={method:opts.method||"GET",headers:{}}; if(opts.body!==undefined){o.headers["Content-Type"]="application/json";o.body=JSON.stringify(opts.body)} if(opts.signal)o.signal=opts.signal; let r; try{r=await fetch(path,o)}catch(e){throw new Error("无法连接到 StreamVault 服务："+e.message)} let j; try{j=await r.json()}catch(e){throw new Error("后端响应格式异常（HTTP "+r.status+"）")} if(r.status===401&&!path.startsWith("/api/auth/login")){const next=location.pathname+location.search+location.hash;location.replace("/login?next="+encodeURIComponent(next));throw new Error("登录已过期，请重新登录");} if(!r.ok||j.ok===false)throw new Error(j.error||j.message||("请求失败（HTTP "+r.status+"）")); return j; }
 function fmtBytes(n){n=Number(n||0);if(n<1024)return Math.round(n)+" B";const u=["KB","MB","GB","TB"];let i=-1;do{n/=1024;i++}while(n>=1024&&i<u.length-1);return n.toFixed(n>=100?0:n>=10?1:2)+" "+u[i];}
 function fmtDur(sec){sec=Math.max(0,Math.round(Number(sec||0)));const h=Math.floor(sec/3600),m=Math.floor(sec%3600/60),s=sec%60;return (h?String(h).padStart(2,"0")+":":"")+String(m).padStart(2,"0")+":"+String(s).padStart(2,"0");}
 function fmtTime(ts){if(!ts)return "尚未检测";const d=new Date(Number(ts)*1000),diff=(Date.now()-d.getTime())/1000;if(diff<10)return "刚刚";if(diff<60)return Math.floor(diff)+" 秒前";if(diff<3600)return Math.floor(diff/60)+" 分钟前";if(diff<86400)return Math.floor(diff/3600)+" 小时前";return d.toLocaleString("zh-CN",{hour12:false});}
@@ -172,6 +172,39 @@ $("#reloadCfgBtn").addEventListener("click",async()=>{await refreshState(true);S
 $("#settingsGroups").addEventListener("click",async e=>{const b=e.target.closest("button[data-test-channel]");if(!b)return;if($("#settingsForm").classList.contains("dirty")){toast("请先保存配置，再发送测试通知","warn");return;}b.disabled=true;try{const j=await api("/api/notify/test",{method:"POST",body:{channel:b.dataset.testChannel}});toast(j.message||"测试通知已提交","success",5000);}catch(err){toast(err.message,"error",7000);}finally{b.disabled=false;}});
 $("#settingsForm").addEventListener("submit",async e=>{e.preventDefault();if(!S.configDraft)return;let payload=JSON.parse(JSON.stringify(S.configDraft));try{let w=payload.recording.record_windows;if(!Array.isArray(w)){const raw=String(w||"").trim();w=raw?JSON.parse(raw):[];}if(!Array.isArray(w))throw new Error("录制时段的最外层必须是 JSON 数组");payload.recording.record_windows=w;if(typeof payload.danmaku.filter_keywords==="string")payload.danmaku.filter_keywords=payload.danmaku.filter_keywords.split(/[,，\n]/).map(x=>x.trim()).filter(Boolean);}catch(err){toast("录制时段 JSON 格式错误："+err.message,"error",7000);return;}const btn=$("#saveCfgBtn"),old=btn.textContent;btn.disabled=true;btn.textContent="正在保存…";try{const j=await api("/api/config",{method:"PUT",body:payload});S.configDraft=JSON.parse(JSON.stringify(j.config));S.state.config=j.config;renderSettings();renderState();toast(j.message||"配置已保存并应用","success");}catch(err){toast(err.message,"error",7000);}finally{btn.disabled=false;btn.textContent=old;}});
 $("#diagBtn").addEventListener("click",async()=>{const b=$("#diagBtn");b.disabled=true;b.textContent="自检中…";$("#diagResult").innerHTML='<span class="muted">正在探测本机环境，请稍候…</span>';try{const j=await api("/api/diagnostics"),d=j.diagnostics;let h='<div class="diag-grid">';for(const c of d.checks||[])h+='<div class="diag-item"><b class="'+(c.ok?"":"no")+'">'+(c.ok?"通过":"缺失")+'</b><span>'+esc(c.name)+' · '+esc(c.detail)+'</span></div>';h+='</div><div class="diag-raw">版本 '+esc(d.version)+' · '+esc(d.os)+' · Python '+esc(d.python)+'<br>数据目录 '+esc(d.data_dir)+'<br>运行目录 '+esc(d.runtime_dir)+'<br>FFmpeg '+esc(d.ffmpeg_version||d.ffmpeg_path||"未找到")+'<br>提取器 streamget='+esc(d.streamget||"未安装")+' · yt-dlp='+esc(d.yt_dlp||"未安装")+'<br>上传内核 '+esc(d.biliup||"未安装")+'</div>';$("#diagResult").innerHTML=h;}catch(err){$("#diagResult").innerHTML='<span class="diag-error">自检失败：'+esc(err.message)+'</span>';}finally{b.disabled=false;b.textContent="开始自检";}});
+/* ---------- NAS administrator security ---------- */
+function authPasswordMessage(text,isError){const box=$("#nasPasswordMsg");if(!box)return;box.textContent=text||"";box.hidden=!text;box.classList.toggle("error",!!isError);}
+async function initNasSecurity(){
+  const panel=$("#nasSecurity");if(!panel)return;
+  try{
+    const response=await fetch("/api/auth/status",{credentials:"same-origin",headers:{Accept:"application/json"},cache:"no-store"});
+    const info=await response.json();
+    if(!info.required)return;
+    panel.hidden=false;setText($("#nasAdminName"),info.username||"admin");
+  }catch(_){/* The main API poll reports connectivity errors. */}
+}
+$("#nasSecurity")?.addEventListener("click",async event=>{
+  const logout=event.target.closest("#nasLogoutBtn");if(!logout)return;
+  if(!confirm("退出管理员登录？\n\n此设备需要重新输入密码；NAS 上的录制任务会继续运行。"))return;
+  logout.disabled=true;
+  try{await api("/api/auth/logout",{method:"POST"});location.replace("/login");}catch(error){logout.disabled=false;toast(error.message,"error",6000);}
+});
+$("#nasPasswordForm")?.addEventListener("submit",async event=>{
+  event.preventDefault();authPasswordMessage("");
+  const current=$("#nasCurrentPassword"),fresh=$("#nasNewPassword"),again=$("#nasConfirmPassword"),btn=$("#nasPasswordBtn");
+  if(!current.value){authPasswordMessage("请输入当前密码",true);current.focus();return;}
+  if(fresh.value.length<12){authPasswordMessage("新密码至少需要 12 个字符",true);fresh.focus();return;}
+  if(fresh.value!==again.value){authPasswordMessage("两次输入的新密码不一致",true);again.focus();return;}
+  if(fresh.value===current.value){authPasswordMessage("新密码不能与当前密码相同",true);fresh.focus();return;}
+  btn.disabled=true;const caption=btn.textContent;btn.textContent="正在更新…";
+  try{
+    await api("/api/auth/password",{method:"POST",body:{current_password:current.value,new_password:fresh.value}});
+    current.value="";fresh.value="";again.value="";
+    authPasswordMessage("密码已更新。此浏览器已换用新会话，其它设备需重新登录。",false);
+    toast("管理员密码已更新","success",5000);
+  }catch(error){authPasswordMessage(error.message||"密码更新失败",true);}
+  finally{btn.disabled=false;btn.textContent=caption;}
+});
 /* ---------- live logs ---------- */
 async function loadLogs(){try{const j=await api("/api/logs?limit=500");S.logs=j.logs||[];renderLogs();}catch(e){if(S.view==="logs"){S.logSig="";paint($("#logList"),'<div class="logrow"><span class="lmsg diag-error">'+esc(e.message)+'</span></div>');}}}
 function renderLogs(){
@@ -181,4 +214,4 @@ function renderLogs(){
   paint(box,rows.map(x=>{const extras=Object.keys(x).filter(k=>!["time","level","message"].includes(k)).map(k=>k+"="+(typeof x[k]==="string"?x[k]:JSON.stringify(x[k]))).join("  ·  ");return '<div class="logrow"><span class="ltime">'+esc(String(x.time||"").replace("T"," ").slice(5,19))+'</span><span class="llevel '+esc(x.level)+'">'+esc(String(x.level||"info").toUpperCase())+'</span><div><div class="lmsg">'+esc(x.message)+'</div>'+(extras?'<div class="lfields">'+esc(extras)+'</div>':'')+'</div></div>';}).join(""));
 }$("#logFilters").addEventListener("click",e=>{const b=e.target.closest("button[data-level]");if(!b)return;S.logLevel=b.dataset.level;$$("#logFilters button").forEach(x=>x.classList.toggle("active",x===b));renderLogs();});$("#refreshLogs").addEventListener("click",loadLogs);
 /* ---------- boot ---------- */
-switchView("dashboard");refreshState(true);document.addEventListener("visibilitychange",handleVisibility);
+switchView("dashboard");refreshState(true);initNasSecurity();document.addEventListener("visibilitychange",handleVisibility);

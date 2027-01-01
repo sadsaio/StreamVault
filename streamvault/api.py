@@ -19,16 +19,48 @@ async def body(request):
     except Exception as exc: raise ValueError(f"请求 JSON 无效：{exc}")
 
 class Api:
-    def __init__(self,app): self.app=app; self.engine=app.engine; self.cfg=app.config; self.repo=app.repo; self.log=app.log; self.auth=app.auth; self.uploader=app.uploader; self.cloud=app.cloud; self.notifier=app.notifier
+    def __init__(self,app):
+        self.app=app; self.engine=app.engine; self.cfg=app.config; self.repo=app.repo; self.log=app.log; self.auth=app.auth; self.uploader=app.uploader; self.cloud=app.cloud; self.notifier=app.notifier; self.admin_auth=app.admin_auth
+        from .auth import LoginRateLimiter
+        self.login_limiter=LoginRateLimiter()
     def routes(self):
         from starlette.routing import Route
-        return [Route("/api/version",self.version),Route("/api/state",self.state),Route("/api/tasks",self.tasks,methods=["GET","POST"]),Route("/api/tasks/{tid}",self.task_item,methods=["GET","PATCH","DELETE"]),Route("/api/tasks/{tid}/{action}",self.task_action,methods=["POST"]),Route("/api/config",self.config,methods=["GET","PUT"]),Route("/api/recordings/{rid}/file",self.record_file),Route("/api/recordings/{rid}/{action}",self.record_action,methods=["POST"]),Route("/api/recordings/{rid}",self.record_item,methods=["DELETE"]),Route("/api/uploads/{uid}/{action}",self.upload_action,methods=["POST"]),Route("/api/uploads/{uid}",self.upload_item,methods=["DELETE"]),Route("/api/bili/status",self.bili_status),Route("/api/bili/qr/start",self.bili_start,methods=["POST"]),Route("/api/bili/qr/poll",self.bili_poll),Route("/api/bili/logout",self.bili_logout,methods=["POST"]),Route("/api/notify/test",self.notify_test,methods=["POST"]),Route("/api/logs",self.logs),Route("/api/diagnostics",self.diagnostics),Route("/api/open-folder",self.open_folder,methods=["POST"]),Route("/api/cloud/status",self.cloud_status),Route("/api/cloud/connect",self.cloud_connect,methods=["POST"]),Route("/api/cloud/disconnect",self.cloud_disconnect,methods=["POST"]),Route("/api/cloud/browse",self.cloud_browse),Route("/api/cloud/link",self.cloud_link,methods=["POST"]),Route("/api/cloud/uploads",self.cloud_uploads,methods=["GET","POST"]),Route("/api/cloud/uploads/{uid}/{action}",self.cloud_upload_action,methods=["POST"]),Route("/api/cloud/uploads/{uid}",self.cloud_upload_item,methods=["DELETE"])]
+        return [Route("/api/version",self.version),Route("/api/auth/status",self.auth_status),Route("/api/auth/login",self.auth_login,methods=["POST"]),Route("/api/auth/logout",self.auth_logout,methods=["POST"]),Route("/api/auth/password",self.auth_password,methods=["POST"]),Route("/api/state",self.state),Route("/api/tasks",self.tasks,methods=["GET","POST"]),Route("/api/tasks/{tid}",self.task_item,methods=["GET","PATCH","DELETE"]),Route("/api/tasks/{tid}/{action}",self.task_action,methods=["POST"]),Route("/api/config",self.config,methods=["GET","PUT"]),Route("/api/recordings/{rid}/file",self.record_file),Route("/api/recordings/{rid}/{action}",self.record_action,methods=["POST"]),Route("/api/recordings/{rid}",self.record_item,methods=["DELETE"]),Route("/api/uploads/{uid}/{action}",self.upload_action,methods=["POST"]),Route("/api/uploads/{uid}",self.upload_item,methods=["DELETE"]),Route("/api/bili/status",self.bili_status),Route("/api/bili/qr/start",self.bili_start,methods=["POST"]),Route("/api/bili/qr/poll",self.bili_poll),Route("/api/bili/logout",self.bili_logout,methods=["POST"]),Route("/api/notify/test",self.notify_test,methods=["POST"]),Route("/api/logs",self.logs),Route("/api/diagnostics",self.diagnostics),Route("/api/open-folder",self.open_folder,methods=["POST"]),Route("/api/cloud/status",self.cloud_status),Route("/api/cloud/connect",self.cloud_connect,methods=["POST"]),Route("/api/cloud/disconnect",self.cloud_disconnect,methods=["POST"]),Route("/api/cloud/browse",self.cloud_browse),Route("/api/cloud/link",self.cloud_link,methods=["POST"]),Route("/api/cloud/uploads",self.cloud_uploads,methods=["GET","POST"]),Route("/api/cloud/uploads/{uid}/{action}",self.cloud_upload_action,methods=["POST"]),Route("/api/cloud/uploads/{uid}",self.cloud_upload_item,methods=["DELETE"])]
     async def wrap(self,fn,*a,**kw):
         try: return await fn(*a,**kw)
         except KeyError as exc: return err(str(exc).strip("'") or "对象不存在",404)
         except ValueError as exc: return err(exc,400)
         except Exception as exc: self.log.error("API 请求失败",error=f"{type(exc).__name__}: {exc}"); return err(f"{type(exc).__name__}: {exc}",500)
     async def version(self,request): return JSONResponse({"ok":True,"name":"星舷录播 StreamVault","version":__version__,"engine":"streamvault-core","license":"MIT (project sources) + open-source dependencies"})
+    @staticmethod
+    def _client_key(request): return request.client.host if request.client else "unknown"
+    @staticmethod
+    def _require_json(request):
+        if request.headers.get("content-type","").split(";")[0].strip().lower()!="application/json": raise ValueError("请求必须使用 application/json")
+    async def auth_status(self,request):
+        user=self.admin_auth.validate_session(request.cookies.get("sv_session")) if self.admin_auth.required else None
+        return JSONResponse({"ok":True,"required":self.admin_auth.required,"authenticated":bool(user),"username":user})
+    async def auth_login(self,request):
+        key=self._client_key(request); wait=self.login_limiter.retry_after(key)
+        if wait: return JSONResponse({"ok":False,"error":"登录尝试过于频繁，请稍后再试"},status_code=429,headers={"Retry-After":str(wait)})
+        try:
+            self._require_json(request); d=await body(request)
+        except ValueError as exc: self.login_limiter.failure(key); return err(exc,400)
+        username=str(d.get("username") or ""); password=str(d.get("password") or "")
+        if not self.admin_auth.login(username,password):
+            self.login_limiter.failure(key); self.log.warn("StreamVault 管理员登录失败",client=key); return err("用户名或密码错误",401)
+        self.login_limiter.success(key); token,expires=self.admin_auth.issue_session(); response=JSONResponse({"ok":True,"username":self.admin_auth.username,"expires_at":expires})
+        response.set_cookie("sv_session",token,max_age=self.admin_auth.session_ttl,path="/",httponly=True,samesite="strict",secure=self.admin_auth.cookie_secure); self.log.info("StreamVault 管理员已登录",client=key); return response
+    async def auth_logout(self,request):
+        response=JSONResponse({"ok":True}); response.delete_cookie("sv_session",path="/",httponly=True,samesite="strict",secure=self.admin_auth.cookie_secure); return response
+    async def auth_password(self,request):
+        try:
+            self._require_json(request); key=self._client_key(request); wait=self.login_limiter.retry_after(key)
+            if wait: return JSONResponse({"ok":False,"error":"操作过于频繁，请稍后再试"},status_code=429,headers={"Retry-After":str(wait)})
+            d=await body(request); current=str(d.get("current_password") or ""); new=str(d.get("new_password") or "")
+            if not self.admin_auth.change_password(current,new): self.login_limiter.failure(key); return err("当前密码不正确",403)
+            self.login_limiter.success(key); token,expires=self.admin_auth.issue_session(); response=JSONResponse({"ok":True,"username":self.admin_auth.username,"expires_at":expires,"message":"管理员密码已更新，其他会话已失效"}); response.set_cookie("sv_session",token,max_age=self.admin_auth.session_ttl,path="/",httponly=True,samesite="strict",secure=self.admin_auth.cookie_secure); self.log.info("StreamVault 管理员密码已更新"); return response
+        except ValueError as exc: return err(exc,400)
     async def state(self,request): return JSONResponse({"ok":True,**self.engine.snapshot(),"bili":self.auth.status(False),"cloud":self.cloud.status(False),"cloud_uploads":self.cloud.rows(),"ffmpeg_ready":bool(find_ffmpeg())})
     async def tasks(self,request):
         if request.method=="GET": return JSONResponse({"ok":True,"tasks":[self.engine.snapshot_task(t) for t in self.engine.tasks.values()]})
@@ -115,7 +147,7 @@ class Api:
     async def cloud_connect(self,request):
         async def run():
             d=await body(request); st=self.cloud.connect(d)
-            return ok({"cloud":st,"message":"OpenList 已连接，账号密码已使用 Windows DPAPI 加密保存"})
+            return ok({"cloud":st,"message":f"OpenList 已连接，账号密码已使用 {self.cloud.vault.protection_label} 加密保存"})
         return await self.wrap(run)
     async def cloud_disconnect(self,request):
         async def run(): return ok({"cloud":self.cloud.disconnect(),"message":"已断开 OpenList，并清除本机加密凭据"})
@@ -180,6 +212,7 @@ class Api:
         return JSONResponse({"ok":True,"diagnostics":info})
     async def open_folder(self,request):
         async def run():
+            if os.name != "nt": return err("无界面 NAS 版不能打开服务器文件管理器；请从 SMB / SFTP / 文件应用访问录像目录",400)
             d=await body(request); target=d.get("path") or self.cfg.snapshot()["recording"]["save_path"]; p=Path(target).resolve()
             if not p.exists(): return err("目录不存在",404)
             if not any(p==q or q in p.parents for q in (BASE_DIR.resolve(),RUNTIME_DIR.resolve(),Path(self.cfg.snapshot()["recording"]["save_path"]).resolve())): return err("只允许打开本应用或录制保存目录",403)

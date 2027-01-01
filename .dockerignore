@@ -1,0 +1,26 @@
+# Never send local data, binaries, build output, or VCS objects to the daemon.
+.git
+.gitignore
+.github
+.vscode
+.idea
+.venv
+venv
+__pycache__
+**/__pycache__
+*.py[cod]
+runtime
+recordings
+vendor
+work
+dist
+build
+docs
+tests
+*.zip
+*.exe
+*.log
+*.tmp
+*.bak
+.env
+.env.*

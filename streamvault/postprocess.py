@@ -12,12 +12,39 @@ def _filter_quote(path: str | Path) -> str:
     return f"'{s}'"
 
 def resolve_font(name: str) -> str | None:
-    p = Path(name)
-    if p.is_file(): return str(p)
-    fonts = Path(os.environ.get("WINDIR", r"C:\Windows")) / "Fonts"
+    """Resolve a configured family to a real font file for FFmpeg drawtext."""
+    name = str(name or "").strip()
+    if not name: return None
+    p = Path(name).expanduser()
+    if p.is_file(): return str(p.resolve())
     aliases = {"microsoft yahei": ["msyh.ttc", "msyhbd.ttc"], "微软雅黑": ["msyh.ttc", "msyhbd.ttc"], "simhei": ["simhei.ttf"], "黑体": ["simhei.ttf"], "simsun": ["simsun.ttc"], "arial": ["arial.ttf"]}
-    for filename in aliases.get(name.lower(), [name if "." in name else name + ".ttf"]):
-        if (fonts / filename).is_file(): return str(fonts / filename)
+    if os.name == "nt":
+        fonts = Path(os.environ.get("WINDIR", r"C:\Windows")) / "Fonts"
+        for filename in aliases.get(name.lower(), [name if "." in name else name + ".ttf"]):
+            if (fonts / filename).is_file(): return str(fonts / filename)
+        return None
+    # Linux/NAS: fontconfig substitutes installed CJK fonts when a Windows family is configured.
+    query = {"microsoft yahei": "Noto Sans CJK SC", "微软雅黑": "Noto Sans CJK SC", "simhei": "Noto Sans CJK SC", "黑体": "Noto Sans CJK SC", "simsun": "Noto Serif CJK SC"}.get(name.lower(), name)
+    fc_match = shutil.which("fc-match")
+    if fc_match:
+        try:
+            result = subprocess.run([fc_match, "-f", "%{file}", query], capture_output=True, text=True, encoding="utf-8", errors="replace", timeout=6, creationflags=CREATE_NO_WINDOW)
+            found = result.stdout.strip().splitlines()[0].strip() if result.stdout.strip() else ""
+            if result.returncode == 0 and found and Path(found).is_file(): return str(Path(found).resolve())
+        except (OSError, subprocess.SubprocessError):
+            pass
+    files = {"microsoft yahei": ["NotoSansCJK-Regular.ttc", "NotoSansCJKsc-Regular.otf", "wqy-zenhei.ttc", "DejaVuSans.ttf"], "微软雅黑": ["NotoSansCJK-Regular.ttc", "wqy-zenhei.ttc"], "simhei": ["NotoSansCJK-Regular.ttc", "wqy-zenhei.ttc"], "黑体": ["NotoSansCJK-Regular.ttc", "wqy-zenhei.ttc"], "simsun": ["NotoSerifCJK-Regular.ttc", "NotoSansCJK-Regular.ttc"], "noto sans cjk sc": ["NotoSansCJK-Regular.ttc", "NotoSansCJKsc-Regular.otf"], "noto sans cjk": ["NotoSansCJK-Regular.ttc", "NotoSansCJKsc-Regular.otf"], "arial": ["LiberationSans-Regular.ttf", "DejaVuSans.ttf"]}.get(name.lower(), [name if "." in name else name.replace(" ", "") + ".ttf"])
+    roots = [Path("/usr/share/fonts"), Path("/usr/local/share/fonts"), Path.home() / ".local/share/fonts", Path.home() / ".fonts"]
+    for root in roots:
+        if not root.is_dir(): continue
+        for filename in files:
+            direct = root / filename
+            if direct.is_file(): return str(direct.resolve())
+            try:
+                match = next(root.rglob(filename), None)
+            except OSError:
+                match = None
+            if match and match.is_file(): return str(match.resolve())
     return None
 
 def expected_output(input_path: str | Path) -> Path:

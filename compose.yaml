@@ -1,0 +1,30 @@
+name: streamvault
+services:
+  streamvault:
+    image: ghcr.io/sadsaio/streamvault:nas-1.1.5
+    container_name: streamvault
+    restart: unless-stopped
+    stop_grace_period: 30s
+    ports:
+      - "${STREAMVAULT_BIND:-0.0.0.0}:${STREAMVAULT_HTTP_PORT:-8765}:8765"
+    environment:
+      STREAMVAULT_HOST: "0.0.0.0"
+      STREAMVAULT_PORT: "8765"
+      STREAMVAULT_HOME: "/data"
+      STREAMVAULT_RECORDINGS_DIR: "/recordings"
+      STREAMVAULT_AUTH: "required"
+      STREAMVAULT_COOKIE_SECURE: "${STREAMVAULT_COOKIE_SECURE:-0}"
+      PUID: "${PUID:-1000}"
+      PGID: "${PGID:-1000}"
+      TZ: "${TZ:-Asia/Shanghai}"
+    volumes:
+      - "${STREAMVAULT_DATA_PATH:-./data}:/data"
+      - "${STREAMVAULT_RECORDINGS_PATH:-./recordings}:/recordings"
+    security_opt:
+      - no-new-privileges:true
+    cap_drop:
+      - ALL
+    cap_add:
+      - CHOWN
+      - SETUID
+      - SETGID

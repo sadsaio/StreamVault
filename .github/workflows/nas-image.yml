@@ -1,0 +1,145 @@
+name: NAS container · amd64 + arm64
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "streamvault/**"
+      - "web/**"
+      - "deploy/nas/**"
+      - "requirements-nas.txt"
+      - "run.py"
+      - "Dockerfile"
+      - "compose.yaml"
+      - ".dockerignore"
+      - "LICENSE"
+      - "THIRD_PARTY_NOTICES.md"
+      - "tests/**"
+      - ".github/workflows/nas-image.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: streamvault-nas-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    name: Python + encrypted vault + real container smoke
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Install Python 3.13
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.13"
+          cache: pip
+          cache-dependency-path: requirements-nas.txt
+
+      - name: Install exact Linux dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements-nas.txt
+          python -m pip check
+
+      - name: Unit and integration tests (includes POSIX AES-GCM on Linux)
+        run: python -m unittest discover -s tests -v
+
+      - name: Build the real amd64 image
+        run: docker build --pull --tag streamvault:nas-verify .
+
+      - name: Start container with non-default UID/GID and restricted capabilities
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p work/ci-data work/ci-recordings
+          docker run --detach --name streamvault-ci             --publish 127.0.0.1:18765:8765             --env PUID=12345 --env PGID=12345 --env TZ=Asia/Shanghai             --volume "$PWD/work/ci-data:/data"             --volume "$PWD/work/ci-recordings:/recordings"             --security-opt no-new-privileges:true             --cap-drop ALL --cap-add CHOWN --cap-add SETUID --cap-add SETGID             streamvault:nas-verify
+
+      - name: Wait for public health endpoint and inspect process identity
+        shell: bash
+        run: |
+          set -euo pipefail
+          for attempt in $(seq 1 45); do
+            if curl --fail --silent --show-error http://127.0.0.1:18765/api/health; then break; fi
+            if [ "$attempt" = 45 ]; then docker logs streamvault-ci; exit 1; fi
+            sleep 2
+          done
+          echo
+          # The supervisor stays root; the actual backend worker must be the configured UID/GID.
+          docker exec streamvault-ci sh -eu -c 'found=0; for f in /proc/[0-9]*/status; do if grep -q "^Uid:[[:space:]]*12345[[:space:]]*12345" "$f" && tr "\000" " " < "${f%/status}/cmdline" | grep -q "run.py"; then echo "runtime worker: $(grep "^Uid:" "$f") $(grep "^Gid:" "$f")"; found=1; fi; done; test "$found" = 1'
+          docker exec streamvault-ci sh -eu -c 'stat -c "data_uid=%u data_gid=%g" /data; stat -c "recordings_uid=%u recordings_gid=%g" /recordings; test "$(stat -c %u /data)" = 12345; test "$(stat -c %g /data)" = 12345; test "$(stat -c %u /recordings)" = 12345; test "$(stat -c %g /recordings)" = 12345; command -v ffmpeg; command -v node; python --version'
+
+      - name: Run black-box HTTP smoke test inside the deployed container
+        shell: bash
+        run: |
+          set -euo pipefail
+          python deploy/nas/smoke_test.py --base-url http://127.0.0.1:18765 --password-file work/ci-data/auth/initial_admin_password.txt --expect-container
+
+      - name: Verify generated secret permissions, encrypted vault and media stack
+        shell: bash
+        run: |
+          set -euo pipefail
+          docker exec streamvault-ci sh -eu -c 'stat -c "%a %n" /data/auth/session_secret /data/auth/nas_admin.json; test "$(stat -c %a /data/auth/session_secret)" = 600; test "$(stat -c %a /data/auth/nas_admin.json)" = 600; python -c "from streamvault.auth import AdminAuth; from pathlib import Path; a=AdminAuth(Path("/data")); assert not a.login(a.username, "wrong"); print("auth verifier reload OK")"'
+          docker exec streamvault-ci sh -eu -c 'fc-list :lang=zh family | head -n 5; test -n "$(fc-list :lang=zh family | head -n 1)"; ffmpeg -hide_banner -encoders 2>/dev/null | grep -E "libx264| aac " | head -n 6'
+
+      - name: Save container logs
+        if: always()
+        run: docker logs streamvault-ci > work/container-ci.log 2>&1 || true
+
+      - name: Upload container diagnostics on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: nas-container-diagnostics-${{ github.run_id }}
+          path: work/container-ci.log
+          retention-days: 7
+
+      - name: Remove test container
+        if: always()
+        run: docker rm --force streamvault-ci || true
+
+  publish:
+    name: Publish verified multi-architecture GHCR image
+    needs: verify
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - name: Check out verified revision
+        uses: actions/checkout@v4
+
+      - name: Enable arm64 emulation for cross-build
+        uses: docker/setup-qemu-action@v3
+
+      - name: Create buildx builder
+        uses: docker/setup-buildx-action@v3
+
+      - name: Sign in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and publish linux/amd64 and linux/arm64
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          platforms: linux/amd64,linux/arm64
+          tags: |
+            ghcr.io/sadsaio/streamvault:nas-1.1.5
+            ghcr.io/sadsaio/streamvault:nas-latest
+          labels: |
+            org.opencontainers.image.source=https://github.com/sadsaio/StreamVault
+            org.opencontainers.image.url=https://github.com/sadsaio/StreamVault
+            org.opencontainers.image.version=1.1.5
+            org.opencontainers.image.licenses=MIT
+          cache-from: type=gha,scope=streamvault-nas
+          cache-to: type=gha,scope=streamvault-nas,mode=max
