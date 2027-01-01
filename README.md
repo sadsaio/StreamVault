@@ -20,7 +20,7 @@
 **星舷录播（StreamVault）** 是一套面向 Windows 的本地直播录制与创作工作台，将直播源监控、自动录制与分片、录像管理、FFmpeg 压制、弹幕与字幕处理、B 站投稿和可选云归档放进同一个软件。从添加第一个直播源到留下可回看的本地成品，主要操作都可以在一个桌面窗口内完成。
 
 
-> **飞牛 fnOS / Linux NAS 容器版（v1.1.5）**：无界面运行、浏览器登录，内置 Python 3.13、FFmpeg、中文字体与直播提取器，提供 `linux/amd64` 与 `linux/arm64` 镜像 `ghcr.io/sadsaio/streamvault:nas-1.1.5`。在 fnOS 中下载 [`compose.yaml`](compose.yaml) 后执行 `docker compose up -d`，首次用户名与随机密码在容器的 `/data/auth/initial_admin_password.txt`。完整步骤、反向代理、数据迁移与功能边界见 **[飞牛 NAS 部署指南](docs/NAS-FNOS.md)**。Windows 桌面安装包与本文其余性能数据仍对应桌面版。
+> **飞牛 fnOS / Linux NAS 容器版（v1.1.5）**：无界面运行、浏览器登录，内置 Python 3.13、FFmpeg、中文字体与直播提取器，提供 `linux/amd64` 与 `linux/arm64` 镜像 `ghcr.io/sadsaio/streamvault:nas-1.1.5`。在 fnOS 中下载 [`compose.yaml`](compose.yaml) 后执行 `docker compose up -d`，首次用户名与随机密码在容器的 `/data/auth/initial_admin_password.txt`。完整步骤、反向代理、数据迁移与功能边界见 **[飞牛 NAS 部署指南](docs/NAS-FNOS.md)**。ARM64 飞牛还可在启动容器后安装 [桌面包 fpk](https://github.com/sadsaio/StreamVault/releases/download/v1.1.5/StreamVault_1.1.5_arm.fpk) 获得应用图标；它只是未签名的桌面入口，启停/升级仍由 Docker 管理。Windows 桌面安装包与本文其余性能数据仍对应桌面版。
 
 设计语言是 **Signal Ember · 暖纸、墨色、信号橙与纯直角**。暖纸色画布承载象牙白工作面，深墨色负责导航与主控区，朱橙色只强调正在发生的事。无需云端账户即可使用本地功能；所有前端资源、字体与图标离线可用。
 
@@ -186,7 +186,7 @@ python run.py --headless --port 8765  # 或直接 python run.py 启动桌面窗�
 ## StreamVault · English
 
 
-> **fnOS / Linux NAS container edition (v1.1.5).** Run headless and sign in from a browser. The image bundles Python 3.13, FFmpeg, CJK fonts, and live-stream extractors, and is published for `linux/amd64` and `linux/arm64` as `ghcr.io/sadsaio/streamvault:nas-1.1.5`. Download [`compose.yaml`](compose.yaml), run `docker compose up -d`, and read the one-time credentials from `/data/auth/initial_admin_password.txt` inside the container. See the **[fnOS deployment guide](docs/NAS-FNOS.md)** (Simplified Chinese) for HTTPS/cookie settings, persistent volumes, migration, and exact feature boundaries. The Windows installer and desktop performance notes below are unchanged.
+> **fnOS / Linux NAS container edition (v1.1.5).** Run headless and sign in from a browser. The image bundles Python 3.13, FFmpeg, CJK fonts, and live-stream extractors, and is published for `linux/amd64` and `linux/arm64` as `ghcr.io/sadsaio/streamvault:nas-1.1.5`. Download [`compose.yaml`](compose.yaml), run `docker compose up -d`, and read the one-time credentials from `/data/auth/initial_admin_password.txt` inside the container. See the **[fnOS deployment guide](docs/NAS-FNOS.md)** (Simplified Chinese) for HTTPS/cookie settings, persistent volumes, migration, and exact feature boundaries. On ARM64 fnOS, after starting the container you can optionally install the [desktop launcher fpk](https://github.com/sadsaio/StreamVault/releases/download/v1.1.5/StreamVault_1.1.5_arm.fpk) to add an app icon; it is an unsigned launcher only, while Docker owns start/stop and upgrades. The Windows installer and desktop performance notes below are unchanged.
 
 **StreamVault** is a local-first live-stream recording and creative workbench for Windows. It brings stream monitoring, automatic recording and segmentation, media management, FFmpeg processing, danmaku and subtitle workflows, Bilibili uploads, and optional cloud archiving into one application. From adding your first channel to archiving a finished recording, the core workflow stays in one desktop window.
 

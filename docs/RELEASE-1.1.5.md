@@ -55,3 +55,9 @@ python work\build_installer_115.py
 ```
 
 生成器只读本机项目与随包工具，运行产物写入工作区 `work/` 与 `dist/`。图标问题优先检查 `web/favicon.ico`、`web/assets/brandmark.svg` 与 `docs/screenshots/native-icon-1.1.5.png`。
+
+## 7. 飞牛 fnOS / Linux NAS 增补
+
+- 新增无界面浏览器版本：`ghcr.io/sadsaio/streamvault:nas-1.1.5`，同一 OCI 清单包含 `linux/amd64` 与 `linux/arm64`。使用步骤、认证与数据路径见 [飞牛 NAS 部署指南](NAS-FNOS.md)。
+- 本 Release 另附 ARM64 飞牛桌面入口 `StreamVault_1.1.5_arm.fpk`（363,289 bytes；SHA-256 `ab55bc928f75891b5571b5ee8de73b181588af3690b9c624ee4a509894a38309`）。它是**未签名的可选本地安装壳**，仅供已安装 Docker 后添加桌面图标与 URL 快捷打开；不会替代或控制实际容器，数据、重启策略和升级由 Docker 管理。
+- 真机证据：在 ARM64 fnOS 上该 fpk 安装进度达到 100%，桌面入口使用包内 256px 品牌图标，点击实际打开 `8765` 的 NAS 管理员登录页；容器健康状态 `healthy`，重启策略 `always`，数据与录像绑定到宿主机目录。自动化 Workflow 的 amd64 容器烟测与 GHCR 发布均通过。自动化不覆盖全部外设及所有推流平台，Windows 桌面包与 NAS 内核能力边界保持原说明。
