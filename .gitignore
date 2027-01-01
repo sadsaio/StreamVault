@@ -1,0 +1,35 @@
+# Generated and local-only data
+/work/
+/dist/
+/runtime/
+/recordings/
+/build/
+/node_modules/
+
+# Large vendored runtime and binaries are delivered in Releases
+/vendor/
+
+# Python caches and local environments
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+
+# Local secrets and environment overrides
+.env
+.env.*
+*.pem
+*.key
+openlist_secret.dat
+*credential*
+*本机凭据*
+
+# Editors and OS metadata
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+*.log
+*.tmp
+*.bak

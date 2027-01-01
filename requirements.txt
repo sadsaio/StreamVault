@@ -1,0 +1,8 @@
+starlette>=1.0
+uvicorn>=0.30
+httpx>=0.28
+pillow>=10
+qrcode>=7
+pywebview>=5
+# Vendor directory also contains the open-source runtime dependencies:
+# yt-dlp (Unlicense), streamget (MIT), imageio-ffmpeg (BSD-2-Clause; FFmpeg GPL build)
