@@ -4,12 +4,28 @@
 <p><strong>把每一场直播，稳稳留下来。</strong><br><em>Your broadcast, safely archived.</em></p>
 <p>
 <img alt="Version" src="https://img.shields.io/badge/version-1.1.5-FF5C35">
-<img alt="Platform" src="https://img.shields.io/badge/desktop-Windows%2010%20%7C%2011-182328">
-<img alt="NAS" src="https://img.shields.io/badge/NAS-Docker%20amd64%20%7C%20arm64-1F8A68">
+<img alt="Windows desktop" src="https://img.shields.io/badge/Windows-desktop%2010%20%7C%2011-182328">
+<img alt="飞牛 fnOS ARM64 版，真机实跑验证" src="https://img.shields.io/badge/%E9%A3%9E%E7%89%9B%20fnOS-ARM64%E7%89%88%20%C2%B7%20%E7%9C%9F%E6%9C%BA%E5%AE%9E%E8%B7%91-1F8A68">
+<img alt="Docker" src="https://img.shields.io/badge/Docker-amd64%20%7C%20arm64-1F8A68">
 <img alt="License" src="https://img.shields.io/badge/license-MIT-1F8A68">
 </p>
-<p><a href="#zh">简体中文</a> · <a href="#en">English</a> · <a href="../../releases/latest">下载 Releases</a></p>
+<p><a href="#zh">简体中文</a> · <a href="#en">English</a> · <a href="../../releases/latest">全部 Releases</a></p>
 </div>
+
+> [!IMPORTANT]
+> **飞牛 fnOS 用户直接看这里：v1.1.5 已提供 ARM64 版本，并在真实飞牛设备上运行验证。** 它和 Windows 桌面版是同一产品的两种正式形态；无需翻到文末找 NAS 说明。
+>
+> **首次登录（全新安装）：用户名 `admin`，初始密码 `admin123`。** 初始口令固定公开，仅用于可信局域网内的第一次登录；请登录后立即在 **设置 → NAS 访问保护** 改成只有你知道的强密码（至少 12 个字符）。已有安装修改过的密码不会被重置。
+
+## 先选你的版本 · Choose your edition
+
+| 你的设备 | 版本形态 | 直接获取 |
+| --- | --- | --- |
+| **飞牛 fnOS ARM64** | **Docker 容器版 + 可选品牌图标 fpk**。浏览器登录，7×24 无界面运行；支持开机自启与持久化数据、录像卷。ARM64 真机已验证安装、图标和登录页。 | **[下载 ARM64 桌面图标 fpk](https://github.com/sadsaio/StreamVault/releases/download/v1.1.5/StreamVault_1.1.5_arm.fpk)** · [`compose.yaml`](compose.yaml) · **[飞牛部署指南](docs/NAS-FNOS.md)** |
+| **飞牛 fnOS / 其他 Linux NAS，amd64 或 arm64** | 同一 Docker 镜像的原生 `linux/amd64` / `linux/arm64` 容器版，不依赖 Windows。 | **[拉取 `ghcr.io/sadsaio/streamvault:nas-1.1.5`](https://github.com/sadsaio/StreamVault/pkgs/container/streamvault)** · [`compose.yaml`](compose.yaml) · [部署指南](docs/NAS-FNOS.md) |
+| **Windows 10 / 11 x64** | 原生桌面安装版或便携版，包含录制、压制、B 站投稿与 OpenList 云归档。 | **[Windows 安装包](https://github.com/sadsaio/StreamVault/releases/download/v1.1.5/StreamVault-Setup-1.1.5.exe)** · **[便携 ZIP](https://github.com/sadsaio/StreamVault/releases/download/v1.1.5/StreamVault-1.1.5.zip)** |
+
+> **fnOS 三步启动：** ① 把 [`compose.yaml`](compose.yaml) 放到 NAS 的 `StreamVault` 目录并执行 `docker compose up -d`；② 浏览器打开 `http://NAS_IP:8765/`，首次登录用 **`admin` / `admin123`**（同一份明文记录在 `/data/auth/initial_admin_password.txt`）；③ ARM64 机型可在启动容器后安装上面的 **fpk 桌面图标包**。fpk 是未签名的桌面入口壳，只负责应用图标与打开 URL；启停、升级、数据和录像的持久化由 Docker 容器负责。[完整部署、登录与安全说明 →](docs/NAS-FNOS.md)
 
 ---
 
@@ -17,10 +33,10 @@
 
 ## 星舷录播 · 中文
 
-**星舷录播（StreamVault）** 是一套面向 Windows 的本地直播录制与创作工作台，将直播源监控、自动录制与分片、录像管理、FFmpeg 压制、弹幕与字幕处理、B 站投稿和可选云归档放进同一个软件。从添加第一个直播源到留下可回看的本地成品，主要操作都可以在一个桌面窗口内完成。
+**星舷录播（StreamVault）** 是一套本地优先的直播录制与创作工作台，同时提供 **Windows 原生桌面版**与 **飞牛 fnOS / Linux NAS 容器版**。它把直播源监控、自动录制与分片、录像管理、FFmpeg 压制、弹幕与字幕处理、B 站投稿和可选云归档放进同一个产品：Windows 上在一个桌面窗口内完成，飞牛上则通过浏览器登录 7×24 运行。两个版本共用业务 API 与数据模型，但运行形态不同，按上表选择即可。
 
 
-> **飞牛 fnOS / Linux NAS 容器版（v1.1.5）**：无界面运行、浏览器登录，内置 Python 3.13、FFmpeg、中文字体与直播提取器，提供 `linux/amd64` 与 `linux/arm64` 镜像 `ghcr.io/sadsaio/streamvault:nas-1.1.5`。在 fnOS 中下载 [`compose.yaml`](compose.yaml) 后执行 `docker compose up -d`，首次用户名与随机密码在容器的 `/data/auth/initial_admin_password.txt`。完整步骤、反向代理、数据迁移与功能边界见 **[飞牛 NAS 部署指南](docs/NAS-FNOS.md)**。ARM64 飞牛还可在启动容器后安装 [桌面包 fpk](https://github.com/sadsaio/StreamVault/releases/download/v1.1.5/StreamVault_1.1.5_arm.fpk) 获得应用图标；它只是未签名的桌面入口，启停/升级仍由 Docker 管理。Windows 桌面安装包与本文其余性能数据仍对应桌面版。
+> **飞牛 fnOS / Linux NAS 容器版（v1.1.5）**：无界面运行、浏览器登录，内置 Python 3.13、FFmpeg、中文字体与直播提取器，提供 `linux/amd64` 与 `linux/arm64` 镜像 `ghcr.io/sadsaio/streamvault:nas-1.1.5`。在 fnOS 中下载 [`compose.yaml`](compose.yaml) 后执行 `docker compose up -d`，全新安装的首次登录用户名固定为 `admin`、初始密码固定为 `admin123`，同时记录在容器的 `/data/auth/initial_admin_password.txt`；登录后请立即改为自己的强密码。完整步骤、反向代理、数据迁移与功能边界见 **[飞牛 NAS 部署指南](docs/NAS-FNOS.md)**。ARM64 飞牛还可在启动容器后安装 [桌面包 fpk](https://github.com/sadsaio/StreamVault/releases/download/v1.1.5/StreamVault_1.1.5_arm.fpk) 获得应用图标；它只是未签名的桌面入口，启停/升级仍由 Docker 管理。Windows 桌面安装包与本文其余性能数据仍对应桌面版。
 
 设计语言是 **Signal Ember · 暖纸、墨色、信号橙与纯直角**。暖纸色画布承载象牙白工作面，深墨色负责导航与主控区，朱橙色只强调正在发生的事。无需云端账户即可使用本地功能；所有前端资源、字体与图标离线可用。
 
@@ -185,10 +201,11 @@ python run.py --headless --port 8765  # 或直接 python run.py 启动桌面窗�
 
 ## StreamVault · English
 
+**Windows or NAS — both are supported.** The [edition selector above](#先选你的版本--choose-your-edition) links directly to the Windows installer, the `linux/amd64` / `linux/arm64` NAS image, `compose.yaml`, the [fnOS deployment guide](docs/NAS-FNOS.md), and the downloadable **ARM64 fnOS desktop launcher fpk**. The fnOS ARM64 edition has been installed and exercised on a real device, not merely planned.
 
-> **fnOS / Linux NAS container edition (v1.1.5).** Run headless and sign in from a browser. The image bundles Python 3.13, FFmpeg, CJK fonts, and live-stream extractors, and is published for `linux/amd64` and `linux/arm64` as `ghcr.io/sadsaio/streamvault:nas-1.1.5`. Download [`compose.yaml`](compose.yaml), run `docker compose up -d`, and read the one-time credentials from `/data/auth/initial_admin_password.txt` inside the container. See the **[fnOS deployment guide](docs/NAS-FNOS.md)** (Simplified Chinese) for HTTPS/cookie settings, persistent volumes, migration, and exact feature boundaries. On ARM64 fnOS, after starting the container you can optionally install the [desktop launcher fpk](https://github.com/sadsaio/StreamVault/releases/download/v1.1.5/StreamVault_1.1.5_arm.fpk) to add an app icon; it is an unsigned launcher only, while Docker owns start/stop and upgrades. The Windows installer and desktop performance notes below are unchanged.
+> **fnOS / Linux NAS container edition (v1.1.5).** Run headless and sign in from a browser. The image bundles Python 3.13, FFmpeg, CJK fonts, and live-stream extractors, and is published for `linux/amd64` and `linux/arm64` as `ghcr.io/sadsaio/streamvault:nas-1.1.5`. Download [`compose.yaml`](compose.yaml), run `docker compose up -d`, and sign in with the fixed bootstrap credentials **username `admin`, password `admin123`** (a fresh install also records them in `/data/auth/initial_admin_password.txt`). Change the initial password to your own strong password immediately after signing in. See the **[fnOS deployment guide](docs/NAS-FNOS.md)** (Simplified Chinese) for HTTPS/cookie settings, persistent volumes, migration, and exact feature boundaries. On ARM64 fnOS, after starting the container you can optionally install the [desktop launcher fpk](https://github.com/sadsaio/StreamVault/releases/download/v1.1.5/StreamVault_1.1.5_arm.fpk) to add an app icon; it is an unsigned launcher only, while Docker owns start/stop and upgrades. The Windows installer and desktop performance notes below are unchanged.
 
-**StreamVault** is a local-first live-stream recording and creative workbench for Windows. It brings stream monitoring, automatic recording and segmentation, media management, FFmpeg processing, danmaku and subtitle workflows, Bilibili uploads, and optional cloud archiving into one application. From adding your first channel to archiving a finished recording, the core workflow stays in one desktop window.
+**StreamVault** is a local-first live-stream recording and creative workbench available in **two first-class editions: a native Windows desktop application and an ARM64-verified fnOS / Linux NAS container edition**. It brings stream monitoring, automatic recording and segmentation, media management, FFmpeg processing, danmaku and subtitle workflows, Bilibili uploads, and optional cloud archiving into one product. On Windows the core workflow stays in a desktop window; on fnOS you sign in from a browser and let the service run headlessly around the clock. Both editions share the business API and data model while using platform-appropriate runtime and secure credential storage.
 
 The visual language is **Signal Ember**: warm paper, deep ink, signal orange, and deliberately square corners. A warm-paper canvas carries ivory working surfaces; ink anchors navigation and primary controls; signal orange is reserved for what is happening now. Local features work without a cloud account, and all front-end assets, fonts, and icons are available offline. Detailed annexes under [`docs/`](docs/) are currently written in Simplified Chinese; this README is fully bilingual.
 

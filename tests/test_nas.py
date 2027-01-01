@@ -5,6 +5,7 @@ import stat
 import sys
 import tempfile
 import unittest
+import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -22,11 +23,19 @@ class AdminAuthTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as tmp:
             saved = {k: os.environ.pop(k, None) for k in ("STREAMVAULT_ADMIN_PASSWORD", "STREAMVAULT_ADMIN_PASSWORD_FILE", "STREAMVAULT_ADMIN_USER")}
             try:
+                # A fresh install is locked to the documented bootstrap password;
+                # legacy environment overrides must not replace it or reset an existing admin.
+                os.environ["STREAMVAULT_ADMIN_PASSWORD"] = "Attempted-env-override-2027!"
+                os.environ["STREAMVAULT_ADMIN_PASSWORD_FILE"] = str(Path(tmp) / "unused-secret")
                 a = auth.AdminAuth(Path(tmp), required=True, iterations=10_000)
                 self.assertTrue(a.initial_generated)
                 initial = self._password(tmp)
-                self.assertGreaterEqual(len(initial), 20)
-                self.assertTrue(a.login(a.username, initial))
+                self.assertEqual(initial, "admin123")
+                self.assertEqual(initial, auth.INITIAL_ADMIN_PASSWORD)
+                self.assertTrue(a.login("admin", initial))
+                self.assertFalse(a.login("admin", "Attempted-env-override-2027!"))
+                self.assertTrue(self._password(tmp) == initial)
+                state = json.loads(a.state_path.read_text(encoding="utf-8")); self.assertNotIn(initial, state["verifier"])
                 self.assertFalse(a.login(a.username, "wrong"))
                 old_token, expires = a.issue_session()
                 self.assertEqual(a.validate_session(old_token), a.username)

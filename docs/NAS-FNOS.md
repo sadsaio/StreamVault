@@ -1,4 +1,14 @@
-# 飞牛 fnOS / Linux 容器部署指南
+# 飞牛 fnOS README · 部署与登录指南
+
+## 首次登录先看这里
+
+| 项目 | 值 |
+| --- | --- |
+| 访问地址 | `http://NAS_ADDRESS:8765/`（把 `NAS_ADDRESS` 换成你的飞牛局域网 IP 或主机名） |
+| 首次管理员用户名 | `admin` |
+| 首次管理员密码 | **`admin123`** |
+
+**从本版起，全新安装的初始管理员口令固定为 `admin123`，不随每次安装随机变化。** 初始口令是公开的，只适合在可信局域网内完成第一次登录；**首次登录后请立即打开「设置 → NAS 访问保护（管理员登录）」改成只有你知道的强密码（至少 12 个字符）**。修改后旧会话失效、初始凭据文件自动删除；之后重启或升级不会把已修改的密码重置。已有安装已经设置的管理员凭据同样不会被覆盖。
 
 StreamVault `1.1.5` 的 NAS 发行形态是一个**无桌面窗口的 Linux 容器**：浏览器访问暖纸色工作台，FFmpeg、Python、中文字体、streamget 与 yt-dlp 都在镜像内。它面向飞牛 fnOS（以及任何支持 Docker Compose 的 Linux NAS），不是把 Windows 安装包放进容器，也不需要 Wine、WebView2 或 Windows 许可证。
 
@@ -78,18 +88,21 @@ TZ=Asia/Shanghai
 
 ## 3. 第一次登录
 
-从 `1.1.5` 起，监听非回环地址默认强制管理员认证。首次启动会在私有数据卷生成随机初始口令，不写入镜像层，也不会出现在浏览器或 API 响应里。终端查看：
+从 `1.1.5` 起，监听非回环地址默认强制管理员认证。全新安装（`/data/auth/nas_admin.json` 尚不存在）固定使用 **用户名 `admin`、初始密码 `admin123`**，不再随机生成。固定的公开初始口令不可当作长期密码：它只负责让首次部署可预期地登录，请立即改密。
+
+首次启动会把它写入私有数据卷的 `/data/auth/initial_admin_password.txt`（文件本身为 `0600`，文件里给出同样的用户名和初始密码，便于核对），不会出现在浏览器或 API 响应里。终端查看：
 
 ```bash
 docker exec streamvault sh -c 'cat /data/auth/initial_admin_password.txt'
 ```
 
-文件内依次是用户名（默认 `admin`）、一次性随机密码及使用说明。打开 `http://NAS_ADDRESS:8765/`，用这组凭据登录；随后到 **设置 → NAS 访问保护（管理员登录）** 修改为自己的强密码（至少 12 个字符）。修改成功会自动删除初始口令文件、轮换会话密钥并注销旧浏览器会话。
+打开 `http://NAS_ADDRESS:8765/`，用 `admin` / `admin123` 登录；随后到 **设置 → NAS 访问保护（管理员登录）** 修改为自己的强密码（至少 12 个字符）。修改成功会自动删除初始口令文件、轮换会话密钥并注销旧浏览器会话。密码以加盐 PBKDF2-HMAC-SHA256 校验值保存，不保存明文。
 
-- 不要把初始文件、自己的密码、`/data/auth/session_secret` 或任何备份贴到 Issue、聊天或公开网盘。
-- 改密后不需要重启；以后管理员用户名、scrypt 校验哈希、会话密钥都从 `/data/auth/` 持久化读取。
-- 也可在首次启动前预设 `STREAMVAULT_ADMIN_PASSWORD` 或指向 Docker Secret 文件的 `STREAMVAULT_ADMIN_PASSWORD_FILE`，但不要把明文密码提交到 Git。一旦在网页中改过密码，之后启动时不要再保留旧值的 `STREAMVAULT_ADMIN_PASSWORD`：非空环境变量优先，会把管理员改回环境变量所指的口令；首次引导后请删除该变量。
-- 忘记密码时：先 `docker compose stop streamvault`，备份并移走主机数据卷的 `auth/nas_admin.json` 与 `auth/session_secret`，再启动就会生成新的随机初始凭据。这是管理员权限级别的恢复操作；不要把旧文件交给他人。
+- **不要把初始文件、自己的密码、`/data/auth/session_secret` 或任何备份贴到 Issue、聊天或公开网盘。** 公开仓库只需要知道固定初始口令是 `admin123`，永远不需要知道修改后的私人密码。
+- **已有安装不重置。** 升级或重启时只要 `/data/auth/nas_admin.json` 已存在，就沿用已保存的管理员凭据；只能通过当前密码验证后的改密接口更新，不会退回 `admin123`。
+- 改密后不需要重启；以后管理员用户名、PBKDF2 校验值、会话密钥都从 `/data/auth/` 持久化读取。首次口令不读取 `STREAMVAULT_ADMIN_PASSWORD` 环境变量，也不接受随机回退，避免环境里遗留的旧值改变初始口令。
+- 忘记密码时：先 `docker compose stop streamvault`，备份并移走主机数据卷的 `auth/nas_admin.json` 与 `auth/session_secret`，再启动会重新创建 **`admin` / `admin123`** 初始凭据。这是管理员权限级别的恢复操作，会让旧会话全部失效；不要把旧文件交给他人，恢复后立即改密。
+- 不要把 `8765` 明文端口直接映射到公网；远程访问请用 VPN，或在反代终止 TLS 并设置 `STREAMVAULT_COOKIE_SECURE=1`。
 
 ## 4. 在飞牛上怎样使用
 

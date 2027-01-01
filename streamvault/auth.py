@@ -2,8 +2,10 @@
 
 Standard library only. Passwords are stored as salted PBKDF2-HMAC-SHA256 verifiers;
 session cookies are HttpOnly, SameSite=Strict, HMAC-authenticated and expire.
-The NAS compose file supplies a strong password or lets StreamVault generate one
-in the private runtime/auth directory on first start.
+On a brand-new NAS deployment the bootstrap administrator password is fixed to
+INITIAL_ADMIN_PASSWORD ("admin123") and recorded in the private runtime/auth
+directory. Existing verifier files are never reset. After first sign-in the
+administrator can rotate to a private password of at least 12 characters.
 """
 from __future__ import annotations
 
@@ -26,6 +28,9 @@ from starlette.responses import JSONResponse, RedirectResponse
 
 COOKIE_NAME = "sv_session"
 DEFAULT_ITERATIONS = 600_000
+# Public bootstrap credential for a brand-new NAS installation. This is deliberately
+# fixed for predictable first login; it is never used to overwrite an existing admin.
+INITIAL_ADMIN_PASSWORD = "admin123"
 PUBLIC_PATHS = frozenset({"/login", "/api/auth/login", "/api/auth/logout", "/api/auth/status", "/api/health"})
 PUBLIC_PREFIXES = ("/assets/", "/favicon.ico")
 
@@ -92,7 +97,6 @@ class AdminAuth:
     """Local administrator verifier and signed-cookie session issuer."""
 
     def __init__(self, runtime_dir: Path, *, required: bool = True, username: str | None = None,
-                 password: str | None = None, password_file: str | None = None,
                  iterations: int | None = None, session_ttl: int | None = None):
         self.required = bool(required)
         self.auth_dir = Path(runtime_dir) / "auth"
@@ -115,7 +119,7 @@ class AdminAuth:
         self.iterations = max(10_000, min(int(iterations), 2_000_000))
         self._secret = self._load_or_create_secret()
         if self.required:
-            self._configure(username, password, password_file)
+            self._configure(username)
 
     @property
     def username(self) -> str:
@@ -173,41 +177,25 @@ class AdminAuth:
         candidate = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), _b64d(st["salt"]), int(st["iterations"]))
         return hmac.compare_digest(str(username).encode("utf-8"), str(st["username"]).encode("utf-8")) and hmac.compare_digest(candidate, _b64d(st["verifier"]))
 
-    def _configure(self, username: str | None = None, password: str | None = None, password_file: str | None = None) -> None:
+    def _configure(self, username: str | None = None) -> None:
         existing = self._read_state()
         supplied_user = username if username is not None else os.environ.get("STREAMVAULT_ADMIN_USER", "")
         username = str(supplied_user or (existing or {}).get("username") or "admin").strip()
         if not username or len(username) > 128 or any(ord(c) < 32 for c in username):
             raise AuthConfigError("STREAMVAULT_ADMIN_USER 无效")
-        if password is None and password_file is None:
-            password = os.environ.get("STREAMVAULT_ADMIN_PASSWORD", "")
-            password_file = os.environ.get("STREAMVAULT_ADMIN_PASSWORD_FILE", "")
-        if password_file:
-            try:
-                password = Path(password_file).read_text(encoding="utf-8").rstrip("\r\n")
-            except OSError as exc:
-                raise AuthConfigError(f"无法读取 STREAMVAULT_ADMIN_PASSWORD_FILE：{password_file}") from exc
-        password = str(password or "")
-        if password:
-            if len(password) < 12:
-                raise AuthConfigError("NAS 管理员密码至少需要 12 个字符")
-            if password.isspace():
-                raise AuthConfigError("NAS 管理员密码不能全为空白字符")
-            if existing and self._verify(username, password, existing):
-                self.state = existing
-                self._remove_bootstrap()
-                return
-            self._persist_state(self._make_state(username, password, "env"))
-            self._remove_bootstrap()
-            return
         if existing:
+            # Persisted administrator credentials always win. Upgrading or restarting
+            # this release must never reset a password which was already configured.
             self.state = existing
             return
-        initial = secrets.token_urlsafe(24)
-        self._persist_state(self._make_state(username, initial, "generated"))
+        # There is deliberately no random fallback and no environment override for a
+        # brand-new install: the initial password is locked to admin123. Rotation via
+        # change_password() remains available after the first login.
+        initial = INITIAL_ADMIN_PASSWORD
+        self._persist_state(self._make_state(username, initial, "initial-default"))
         note = ("StreamVault NAS · 初次登录凭据\n"
                 f"用户名：{username}\n密码：{initial}\n\n"
-                "请登录后在设置中修改或通过 STREAMVAULT_ADMIN_PASSWORD 指定自己的强密码，然后删除本文件。\n"
+                "初始口令公开且固定；首次登录后请立即在设置中改成只有你知道的强密码（至少 12 个字符）。\n"
                 "本文件只应保存在 NAS 的私有数据卷中，切勿上传或发给他人。\n")
         _write_private(self.initial_path, note.encode("utf-8"))
         self.initial_generated = True
