@@ -83,7 +83,7 @@ class PosixVaultTests(unittest.TestCase):
             self.assertNotIn(password.encode(), raw)
             self.assertNotIn(b"test-admin", raw)
             self.assertEqual(vault.load(), {"username": "test-admin", "password": password})
-            self.assertIn("AES-256-GCM", vault.protection_label())
+            self.assertIn("AES-256-GCM", vault.protection_label)
             if os.name == "posix":
                 self.assertEqual(stat.S_IMODE(vault._key_path.stat().st_mode), 0o600)
             doc = raw.decode("ascii")
