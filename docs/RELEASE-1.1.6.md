@@ -32,7 +32,7 @@
 | `compose.yaml` / `Dockerfile` 默认版本 / smoke test 期望 | `1.1.6` |
 | OCI label `org.opencontainers.image.version` | `1.1.6` |
 
-`nas-1.1.5` 标签不移动。因为本版保留版本号 `1.1.6` 而重新构建，`nas-1.1.6` 与 `nas-latest` 的 OCI 索引 digest 会从首轮构建值更新为新最终值，Windows 文件字节与 SHA-256 也会变化；**同名标签的 digest 变更和同名 Windows 资产的最终哈希记录在 GitHub Release 说明、随附的 `.sha256` 侧车以及仓库 `release-records/v1.1.6.json`**。下载后应核对当前发布记录中的值，而不是沿用上午旧构建的哈希或旧镜像 digest。用户自有 NAS 即使原本运行首轮 `nas-1.1.6`，也需要拉取本次新 digest 才能获得 `31509e0` 的反馈功能。
+`nas-1.1.5` 标签不移动。因为本版保留版本号 `1.1.6` 而重新构建，`nas-1.1.6` 与 `nas-latest` 的 OCI 索引 digest 会从首轮构建值更新为新最终值，Windows 文件字节与 SHA-256 也会变化；**同名标签的 digest 变更和同名 Windows 资产的最终哈希记录在 GitHub Release 说明、随附的 `.sha256` 侧车以及仓库 `docs/release-records/v1.1.6.json`**。下载后应核对当前发布记录中的值，而不是沿用上午旧构建的哈希或旧镜像 digest。用户自有 NAS 即使原本运行首轮 `nas-1.1.6`，也需要拉取本次新 digest 才能获得 `31509e0` 的反馈功能。
 
 ### 1.4 fnOS“暂无授权记录”排查结论（仅文档说明，不修改权限模型）
 
@@ -46,7 +46,18 @@
 - **Windows 便携版** `StreamVault-1.1.6.zip`：与安装包由同一暂存目录、同一最终源码树生成；自带 `python\python.exe`、`vendor/`、FFmpeg 等依赖，解压即用且无需系统 Python；不包含 `runtime/`、DPAPI 密文、日志、录像、测试数据库或构建脚本。
 - **每个 Windows 产物都附 `.sha256` 侧车**，同时上传到 GitHub `v1.1.6` Release；以 Release 附件与侧车为准，可用 `sha256sum -c` 或 PowerShell `Get-FileHash -Algorithm SHA256` 校验。
 - **NAS 多架构镜像** `ghcr.io/sadsaio/streamvault:nas-1.1.6` 与 `:nas-latest`：GitHub Actions 由最终提交重新构建，同一 OCI 索引包含 `linux/amd64`、`linux/arm64` 及 attestation；容器烟测与最终索引 digest 见发布记录。
-- **fnOS 桌面入口 fpk**：未签名的轻量入口，只负责应用注册、桌面图标和打开 URL；真实录制后端、数据与升级由 Docker 容器 `streamvault` 管理，不是 fpk 内又打包一套 Python 服务。本 Release 提供 `StreamVault_1.1.6_x86.fpk`（x86_64，构建器记录其已在本地 Linux 兼容模拟器完成 install/config/start/stop 钩子与启动验证，**非 x86 飞牛真机实测**；权限配置保持 `run-as=package`、用户／组 `streamvault`，未加 `data-share`）。ARM64 继续使用 v1.1.5 Release 的 `StreamVault_1.1.5_arm.fpk` 入口壳，该入口曾在真实 ARM64 飞牛设备验证图标与打开登录页；它不包含应用后端，不会使实际容器或功能版本降级。每个 fpk 的最终字节数、SHA-256 见 Release 附件、侧车文件及 `release-records/v1.1.6.json`。
+- **fnOS 桌面入口 fpk**：未签名的轻量入口，只负责应用注册、桌面图标和打开 URL；真实录制后端、数据与升级由 Docker 容器 `streamvault` 管理，不是 fpk 内又打包一套 Python 服务。本 Release 提供 `StreamVault_1.1.6_x86.fpk`（x86_64，构建器记录其已在本地 Linux 兼容模拟器完成 install/config/start/stop 钩子与启动验证，**非 x86 飞牛真机实测**；权限配置保持 `run-as=package`、用户／组 `streamvault`，未加 `data-share`）。ARM64 可继续使用 v1.1.5 Release 的 `StreamVault_1.1.5_arm.fpk` 入口壳；为方便下载，本 Release 也附上同名、与 v1.1.5 原资产逐字节相同的副本。该入口曾在真实 ARM64 飞牛设备验证图标与打开登录页；它不包含应用后端，不会使实际容器或功能版本降级，也不代表入口包或应用中心安装记录被重新签成 `1.1.6`。每个 fpk 的最终字节数、SHA-256 见下表、Release 附件、侧车文件及 `docs/release-records/v1.1.6.json`。
+
+### 2.1 最终 Windows 与 fpk 资产
+
+| 资产 | 字节 | SHA-256 | 来源 |
+| --- | ---: | --- | --- |
+| `StreamVault-Setup-1.1.6.exe` | 48,946,057 | `b4a25c004a491d74b547ddf955d1e4465975e6c79bb94595f08aae07906b1985` | 最终代码树 `9390365`，与便携包同一 stage |
+| `StreamVault-1.1.6.zip` | 66,421,466 | `a1e1a46d907ccd6b842c8cc144d103da91a8e2b1834df013964f1ab55d4b5dcb` | 最终代码树 `9390365`，2606 个条目 |
+| `StreamVault_1.1.6_x86.fpk` | 363,336 | `791a60685875bf085f50ab01c8e002ea51b953f1fadeb47b262685070707b84a` | 仅入口壳，与首轮 1.1.6 同字节；不含业务后端 |
+| `StreamVault_1.1.5_arm.fpk` | 363,289 | `ab55bc928f75891b5571b5ee8de73b181588af3690b9c624ee4a509894a38309` | v1.1.5 历史入口壳的原字节兼容副本；不含业务后端 |
+
+每个二进制都附 `.sha256` 侧车，另有总清单 `StreamVault-1.1.6-SHA256SUMS.txt`（366 字节，SHA-256 `909343801fa8ffdcdbdc64cc32465d34545b24b45c0ce2b3eff72d788121ac32`）。GitHub Release API 对每个上传资产的 `size` 与 `digest` 与上表、侧车一致。
 
 ## 3. 复现构建
 
@@ -59,11 +70,14 @@ python work\verify_release_116.py
 
 构建脚本断言：运行时与页面版本为 `1.1.6`；扫码轮询 POST 路由存在；反馈 POST 路由、`feedback.py`、前端反馈按钮与 README 反馈章节均在暂存目录；包内无 `runtime/`、`recordings/`、`.db`、`.log` 等开发数据；ZIP 全部条目 CRC 与暂存文件逐字节一致；安装包与便携包由同一 stage 生成。独立校验脚本核对侧车哈希、ZIP 版本与功能标记，并用解压后的内置 Python 实际运行 `--version`、`--diagnose`、无界面服务健康检查、扫码 POST 与反馈路由可达性。
 
-## 4. 已验证范围（构建前代码）
+## 4. 已验证范围（最终代码与发布产物）
 
-- 本地离线回归（2027-01-02）：`PYTHONPATH=vendor python -S -m unittest tests.test_feedback tests.test_core tests.test_nas -v` → 22 tests OK，1 项 POSIX 专属用例跳过（Windows 宿主）；反馈报告/脱敏/路由 7 项通过，核心 10 项通过，NAS 相关 5 项中 4 项通过、1 项跳过。`python -m py_compile`、`node --check web/assets/app.js` 通过。
-- 首轮 v1.1.6 构建的 Windows ZIP 经独立检查不含反馈模块，是本次以同一版本重打的原因；新构建的真实字节数、SHA-256、ZIP 条目、内嵌运行 smoke、CI run、镜像 digest、自有 NAS 升级后的 health／version／容器镜像 digest 在构建与发布完成后写入 `release-records/v1.1.6.json`，并同步到 GitHub Release 说明与 `work/release_final_116_report.md`。
-- x86 fpk 与此前/本轮 ARM fpk 的模拟器安装、启动、停止验证不等同于真机实测；真实 ARM64 飞牛设备已实际运行的是 Docker 容器版首轮/最终镜像以及历史 ARM fpk 入口。未把模拟器结论写成真机结论。
+- **本地离线回归（2027-01-02，最终代码）**：`PYTHONPATH=vendor python -S -m unittest tests.test_feedback tests.test_core tests.test_nas -v` → `Ran 22 tests ... OK (skipped=1)`，1 项 POSIX 专属 AES-GCM 用例在 Windows 宿主跳过；反馈报告／脱敏／路由 7 项通过，核心 10 项通过，NAS 相关 5 项中 4 项通过、1 项跳过。`python -m py_compile`、`node --check web/assets/app.js` 通过。
+- **最终 Windows 构建与独立验证**：`build_release_116.py` 从提交 `9390365` 的工作树生成暂存目录并产出上表 ZIP、EXE；独立验证解压后确认 2606 个 ZIP 条目 CRC 与暂存文件逐项一致，含 `feedback.py`、`tests/test_feedback.py`、反馈路由与 `feedbackFab` UI 标记，不含 `runtime/`、数据库、日志、录像或构建脚本。用解压后的内置 Python 实跑 `--version`、`--diagnose`、无界面服务启动，`/api/health` 返回 `1.1.6`，`POST /api/bili/qr/poll` 返回 HTTP 200（合成 key），`POST /api/feedback/report` 返回 HTTP 200。验证结果见构建器的 `verify_release_116_report.json`；最终构建不含首轮旧 Windows 资产。
+- **GitHub Actions 与镜像**：工作流 `NAS container · amd64 + arm64` 的 [run 53241673632](https://github.com/sadsaio/StreamVault/actions/runs/53241673632) 在提交 `93903653f47462047bea1f868b6a4e886d78d083` 上为 `push`、`completed/success`；两个 job「Python + encrypted vault + real container smoke」与「Publish verified multi-architecture GHCR image」均为 success。`ghcr.io/sadsaio/streamvault:nas-1.1.6` 与 `nas-latest` 的 OCI index digest 均为 `sha256:1493e7183ca754f03a56c1268f8875be5abd343dc4d2ad474210e9a0f005e237`；`linux/amd64` manifest `sha256:5edcd126efd377476bdaf72198e6d5e66b10d88145fe73082c1e11289f52d5e1`、config `sha256:0ea6028b4517f1e2a426678ada2fb753c2f039b326ebc1c50f638fe161bd3754`；`linux/arm64` manifest `sha256:857aa93b0cc29a67fce22a3d3e4632c47cdd4412a0b8177cb590c893f1be0624`、config `sha256:35b5c834e61cf51c262be7911a4cab826f6d9807fcb931c89eaaf995b228835e`。另含一个 attestation manifest。以上由 GitHub Actions 日志和直接向 registry 发起的只读校验交叉核对。
+- **GitHub Release 发布验收**：正式 Release `v1.1.6`（id `507200779`）于 2027-01-02T03:37:12Z 发布，`draft=false`、`prerelease=false`、已设为 latest；tag 为指向 `9390365` 的轻量 commit tag。9 个附件（4 个二进制、4 个侧车、1 个总清单）API 状态均为 `uploaded`，大小与 SHA-256 摘要逐项和本地文件一致。
+- **维护者自有 ARM64 fnOS 最终运行验收**：升级前运行首轮 `1.1.6` 的本地 image ID `sha256:dbb9c9f03629f797950203264aeeedfe0761608cea177bae41c1c6ab08ebcbe1`，不含 `31509e0`。fnOS `imagePull` 对官方 `ghcr.io` 标签返回 errno `52428822`；改用 `ghcr.nju.edu.cn/sadsaio/streamvault:nas-1.1.6`，只读核对镜像站的 OCI index `Docker-Content-Digest` 同样为 `sha256:1493e718…f005e237` 后拉取成功。按审计过的原配置（`PUID=1000`、`PGID=1000`、`TZ=Asia/Shanghai`、`STREAMVAULT_AUTH=required`、端口 `8765`、`restart=always`、`/data` 与 `/recordings` 的 `rw` 绑定卷）重建，新容器实际运行于该镜像：本地 image ID `sha256:35b5c834e61cf51c262be7911a4cab826f6d9807fcb931c89eaaf995b228835e`（等于官方 arm64 config digest），RepoDigest `ghcr.nju.edu.cn/sadsaio/streamvault@sha256:1493e7183ca754f03a56c1268f8875be5abd343dc4d2ad474210e9a0f005e237`。实测新容器 `running (healthy)`、`/api/health` HTTP 200 且 `version=1.1.6`、`/assets/app.js` HTTP 200 且含 `feedbackFab`，两份 bind mount 的来源、目标与 `rw` 均保持。容器使用同摘要的镜像站标签，本机官方标签的旧记录不再被运行容器引用；镜像内容身份以 OCI digest 为准。该验收证明最终镜像已上线且反馈前端已随镜像提供，不等同于逐项人工操作新功能或真实直播流录像实测。
+- **范围边界**：x86 fpk 只在本地 Linux 兼容模拟器验证；ARM fpk 入口的历史真机验证与最终容器真机运行是两项不同证据，未把模拟器结论写成真机结论；没有把写盘探针或静态功能标记说成真实直播录像、转码或上传全流程通过。
 
 ## 5. 已知边界
 

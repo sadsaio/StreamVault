@@ -142,7 +142,7 @@ docker compose restart streamvault               # 保留卷
 docker compose down                              # 停止并移除容器，不删除绑定目录
 ```
 
-升级到同系列新构建：先备份数据卷与录像索引，执行 `docker compose pull && docker compose up -d`。固定版本标签适合稳定运行；`nas-latest` 随 main 自动发布，升级前请阅读提交说明。版本 `1.1.6` Windows 桌面版和 NAS 版共用 API / 数据模型，但 Windows DPAPI 密文不能直接解密到 Linux，迁移时建议将既有数据放在单独目录，重新在 NAS 上录入 OpenList 凭据；不要把旧安装器或 `.exe` 挂进容器。
+升级到同系列新构建：先备份数据卷与录像索引，执行 `docker compose pull && docker compose up -d`。固定版本标签适合稳定运行；`nas-latest` 随 main 自动发布，升级前请阅读提交说明。**v1.1.6 曾以同一版本号重打以纳入悬浮一键反馈**：`nas-1.1.6` / `nas-latest` 的最终 OCI index digest 为 `sha256:1493e7183ca754f03a56c1268f8875be5abd343dc4d2ad474210e9a0f005e237`。若本机运行的是首轮 1.1.6（本地 image ID `sha256:dbb9c9f03629f797950203264aeeedfe0761608cea177bae41c1c6ab08ebcbe1`），仅 `docker compose restart` 不会换镜像；请重新 `pull`，确认新镜像 ID 为 `sha256:35b5c834e61cf51c262be7911a4cab826f6d9807fcb931c89eaaf995b228835e` 后用新镜像重建容器，并保留原有数据卷。版本 `1.1.6` Windows 桌面版和 NAS 版共用 API / 数据模型，但 Windows DPAPI 密文不能直接解密到 Linux，迁移时建议将既有数据放在单独目录，重新在 NAS 上录入 OpenList 凭据；不要把旧安装器或 `.exe` 挂进容器。
 
 ### 端口或权限排错
 

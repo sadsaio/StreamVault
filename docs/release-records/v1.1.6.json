@@ -1,0 +1,260 @@
+{
+  "schemaVersion": 1,
+  "product": "StreamVault",
+  "version": "1.1.6",
+  "releaseDate": "2027-01-02",
+  "releasePolicy": "Keep the published minor version on this release line. Rebuild every application artifact and the multi-architecture container from, or consistent with, the final main tree. Do not move historical 1.1.5 tags or assets.",
+  "source": {
+    "repository": "https://github.com/sadsaio/StreamVault",
+    "branch": "main",
+    "finalCodeCommit": "93903653f47462047bea1f868b6a4e886d78d083",
+    "finalCodeTree": "74f6746ed9df287d0b73db9d24b0ca3c7ef7a391",
+    "finalCodeCommitMessage": "Document v1.1.6 feedback rebuild and x86 fnOS launcher",
+    "commitsSincePublishedRelease": [
+      {
+        "sha": "31509e00548bad384e3288e156bdf1127349f960",
+        "message": "Add floating one-click feedback with sanitized diagnostics"
+      },
+      {
+        "sha": "93903653f47462047bea1f868b6a4e886d78d083",
+        "message": "Document v1.1.6 feedback rebuild and x86 fnOS launcher"
+      }
+    ],
+    "supersededIntermediateBuild": {
+      "commit": "40b03b220953a17788ba53a717d13b106fe3ecf0",
+      "reason": "The first 1.1.6 Windows build predates the feedback feature. Its Windows artifacts are not attached to the final release."
+    }
+  },
+  "changesHighlight": [
+    "Shared Windows/NAS QR login polling regression fix: POST /api/bili/qr/poll is registered as POST.",
+    "Floating one-click feedback entry and POST /api/feedback/report with locally sanitized diagnostics; feedback images/QR content are not collected.",
+    "Final code tree includes the Windows and NAS updates; the final container includes the feedback backend and frontend assets."
+  ],
+  "release": {
+    "id": 507200779,
+    "tag": "v1.1.6",
+    "tagType": "lightweight",
+    "tagTargetCommit": "93903653f47462047bea1f868b6a4e886d78d083",
+    "url": "https://github.com/sadsaio/StreamVault/releases/tag/v1.1.6",
+    "title": "StreamVault v1.1.6 · Windows / NAS 统一发布",
+    "publishedAt": "2027-01-02T03:37:12Z",
+    "draft": false,
+    "prerelease": false,
+    "isLatest": true,
+    "assetsVerifiedState": "uploaded",
+    "assetCount": 9
+  },
+  "ci": {
+    "workflow": "NAS container · amd64 + arm64",
+    "runId": 53241673632,
+    "url": "https://github.com/sadsaio/StreamVault/actions/runs/53241673632",
+    "event": "push",
+    "headSha": "93903653f47462047bea1f868b6a4e886d78d083",
+    "branch": "main",
+    "createdAt": "2027-01-02T03:24:07Z",
+    "updatedAt": "2027-01-02T03:27:43Z",
+    "status": "completed",
+    "conclusion": "success",
+    "jobs": [
+      {
+        "name": "Python + encrypted vault + real container smoke",
+        "conclusion": "success"
+      },
+      {
+        "name": "Publish verified multi-architecture GHCR image",
+        "conclusion": "success"
+      }
+    ]
+  },
+  "container": {
+    "registry": "ghcr.io",
+    "repository": "sadsaio/streamvault",
+    "tags": {
+      "version": "ghcr.io/sadsaio/streamvault:nas-1.1.6",
+      "moving": "ghcr.io/sadsaio/streamvault:nas-latest"
+    },
+    "ociIndexDigest": "sha256:1493e7183ca754f03a56c1268f8875be5abd343dc4d2ad474210e9a0f005e237",
+    "platforms": [
+      {
+        "os": "linux",
+        "architecture": "amd64",
+        "manifestDigest": "sha256:5edcd126efd377476bdaf72198e6d5e66b10d88145fe73082c1e11289f52d5e1",
+        "configDigest": "sha256:0ea6028b4517f1e2a426678ada2fb753c2f039b326ebc1c50f638fe161bd3754"
+      },
+      {
+        "os": "linux",
+        "architecture": "arm64",
+        "manifestDigest": "sha256:857aa93b0cc29a67fce22a3d3e4632c47cdd4412a0b8177cb590c893f1be0624",
+        "configDigest": "sha256:35b5c834e61cf51c262be7911a4cab826f6d9807fcb931c89eaaf995b228835e"
+      }
+    ],
+    "attestationManifestCount": 1,
+    "verifiedFrom": [
+      "GitHub Actions publish log",
+      "Direct read-only registry API query for the index, tag headers and platform manifests"
+    ]
+  },
+  "assets": [
+    {
+      "name": "StreamVault-Setup-1.1.6.exe",
+      "category": "Windows desktop installer",
+      "bytes": 48946057,
+      "sha256": "b4a25c004a491d74b547ddf955d1e4465975e6c79bb94595f08aae07906b1985",
+      "sourceCommit": "93903653f47462047bea1f868b6a4e886d78d083",
+      "sourceNote": "Built by the Windows installer build from the final code tree; same staged application as the portable ZIP."
+    },
+    {
+      "name": "StreamVault-1.1.6.zip",
+      "category": "Windows portable ZIP",
+      "bytes": 66421466,
+      "sha256": "a1e1a46d907ccd6b842c8cc144d103da91a8e2b1834df013964f1ab55d4b5dcb",
+      "sourceCommit": "93903653f47462047bea1f868b6a4e886d78d083",
+      "sourceNote": "Built from the final code tree; 2606 entries including feedback.py, the feedback route, tests/test_feedback.py and the feedbackFab UI marker; excludes runtime, databases, logs, recordings and build scripts."
+    },
+    {
+      "name": "StreamVault_1.1.6_x86.fpk",
+      "category": "fnOS x86_64 desktop launcher (optional)",
+      "bytes": 363336,
+      "sha256": "791a60685875bf085f50ab01c8e002ea51b953f1fadeb47b262685070707b84a",
+      "sourceCommit": null,
+      "sourceRelease": "rebuilt toward v1.1.6 before the feedback commit",
+      "sourceNote": "Entry-point-only package, byte-identical to the pre-feedback 1.1.6 x86 fpk. It contains no application backend, so no backend code is stale. Install/config/start/stop hooks and launch were exercised in a local Linux-compatible simulator, not on a real x86 fnOS device. run-as=package and group streamvault; no data-share permission. Users run the final Docker backend."
+    },
+    {
+      "name": "StreamVault_1.1.5_arm.fpk",
+      "category": "fnOS ARM64 desktop launcher (optional, historical shell copy)",
+      "bytes": 363289,
+      "sha256": "ab55bc928f75891b5571b5ee8de73b181588af3690b9c624ee4a509894a38309",
+      "sourceCommit": "e9be01fa2e218f680f2643b2de5c445cc3c70514",
+      "sourceRelease": "v1.1.5",
+      "sourceNote": "Original v1.1.5 ARM entry-point shell, re-attached byte-for-byte to this release for convenient download. Not backend code and not re-signed as 1.1.6. Historic real ARM64 fnOS verification covered the launcher; the final backend verification is recorded separately under selfHostedNas."
+    },
+    {
+      "name": "StreamVault-1.1.6.zip.sha256",
+      "category": "Checksums",
+      "bytes": 88,
+      "sha256": "5c32d76474141c514c9da26c1c3921ca785de0c7adf7c69a51bd80eae9f80843",
+      "sourceCommit": null,
+      "sourceNote": "SHA-256 sidecar for the final ZIP; SHA-256 value of this sidecar file is itself listed here."
+    },
+    {
+      "name": "StreamVault-Setup-1.1.6.exe.sha256",
+      "category": "Checksums",
+      "bytes": 94,
+      "sha256": "a781f5c20499a5fe34efaf07a783f9224f0c9183e11762461fd25943a20738e0",
+      "sourceCommit": null,
+      "sourceNote": "SHA-256 sidecar for the final installer."
+    },
+    {
+      "name": "StreamVault_1.1.6_x86.fpk.sha256",
+      "category": "Checksums",
+      "bytes": 92,
+      "sha256": "1b53819dc3f0855bdde25873618a36a5a23e9606e52a88ef83d25c71223e0e4c",
+      "sourceCommit": null,
+      "sourceNote": "SHA-256 sidecar for the x86 launcher."
+    },
+    {
+      "name": "StreamVault_1.1.5_arm.fpk.sha256",
+      "category": "Checksums",
+      "bytes": 92,
+      "sha256": "d4aff03ce46c64c31dd39ff025d3144f722b319c774f6f67319eb903b44ea003",
+      "sourceCommit": null,
+      "sourceNote": "SHA-256 sidecar for the byte-identical historical ARM launcher."
+    },
+    {
+      "name": "StreamVault-1.1.6-SHA256SUMS.txt",
+      "category": "Checksums",
+      "bytes": 366,
+      "sha256": "909343801fa8ffdcdbdc64cc32465d34545b24b45c0ce2b3eff72d788121ac32",
+      "sourceCommit": null,
+      "sourceNote": "Combined SHA-256 manifest for the four payloads."
+    }
+  ],
+  "verification": {
+    "localUnitTests": {
+      "command": "PYTHONPATH=vendor python -S -m unittest tests.test_feedback tests.test_core tests.test_nas -v",
+      "result": "Ran 22 tests; OK (skipped=1)",
+      "details": "Seven feedback report/sanitization/route tests passed; ten core tests passed; four NAS tests passed and one POSIX-only AES-GCM case was skipped on the Windows host.",
+      "syntaxChecks": "python -m py_compile passed; node --check web/assets/app.js passed.",
+      "functionalRegressions": "Feedback storage/reporting/sanitization regressions and the shared Bilibili QR poll POST route regression passed in the final suite."
+    },
+    "windowsArtifactChecks": {
+      "build": "The final Windows ZIP and EXE were rebuilt from the 93903653f47462047bea1f868b6a4e886d78d083 tree. The earlier 40b03b220953a17788ba53a717d13b106fe3ecf0 build was excluded.",
+      "archive": "The 2606 ZIP entries were CRC-checked against the staged final tree and include the feedback module, feedback tests, route and UI marker; runtime data, secrets, databases, logs and recordings were absent.",
+      "runtimeSmoke": "Using the bundled Python from the extracted final portable ZIP: --version and --diagnose ran; headless service started; GET /api/health returned version 1.1.6; POST /api/bili/qr/poll returned HTTP 200 with a synthetic key; POST /api/feedback/report returned HTTP 200.",
+      "localReport": "work/verify_release_116_report.json (local build evidence)."
+    },
+    "localContainerTests": "CI job Python + encrypted vault + real container smoke succeeded, including the Linux/real-container run for the final code. The same job also built and published the multi-architecture image.",
+    "releaseApi": "All nine uploaded assets were read back through the GitHub Release API. Name, byte size and SHA-256 digest matched the local final files; sidecars and the combined manifest match the payload hashes above."
+  },
+  "selfHostedNas": {
+    "os": "fnOS",
+    "architecture": "arm64",
+    "scope": "Maintainer's own NAS",
+    "upgradeSemantics": "The 1.1.6 tag already existed with a first-round digest. The final multi-architecture digest differs, so the old image and container were replaced instead of restarting the old container, and the version tag was not treated as immutable.",
+    "before": {
+      "imageId": "sha256:dbb9c9f03629f797950203264aeeedfe0761608cea177bae41c1c6ab08ebcbe1",
+      "description": "First-round 1.1.6 container without the floating feedback feature or the final rebuilt artifacts."
+    },
+    "officialRegistryPull": {
+      "tag": "ghcr.io/sadsaio/streamvault:nas-1.1.6",
+      "result": "rejected by fnOS imagePull",
+      "errno": 52428822
+    },
+    "appliedImage": {
+      "localTag": "ghcr.nju.edu.cn/sadsaio/streamvault:nas-1.1.6",
+      "localRepoDigest": "ghcr.nju.edu.cn/sadsaio/streamvault@sha256:1493e7183ca754f03a56c1268f8875be5abd343dc4d2ad474210e9a0f005e237",
+      "readOnlyMirrorIndexDigest": "sha256:1493e7183ca754f03a56c1268f8875be5abd343dc4d2ad474210e9a0f005e237",
+      "localImageId": "sha256:35b5c834e61cf51c262be7911a4cab826f6d9807fcb931c89eaaf995b228835e",
+      "identityCrossCheck": "Mirror index digest equals the official GHCR final index digest; the local ARM64 image ID equals the official linux/arm64 config digest. The official local tag record is older and is not used by the recreated container."
+    },
+    "container": {
+      "id": "b4060bcdd485152a78ccece6706d35f698a5edb0f83d20c76f28b680ad2515d9",
+      "state": "running",
+      "healthStatus": "healthy",
+      "failingStreak": 0,
+      "restartPolicy": "always",
+      "ports": {
+        "8765/tcp": 8765
+      },
+      "command": "python -u run.py --headless --host 0.0.0.0 --port 8765",
+      "entrypoint": "tini /usr/local/bin/streamvault-entrypoint",
+      "mounts": [
+        {
+          "type": "bind",
+          "source": "/vol4/1000/StreamVault/data",
+          "destination": "/data",
+          "rw": true
+        },
+        {
+          "type": "bind",
+          "source": "/vol4/1000/StreamVault/recordings",
+          "destination": "/recordings",
+          "rw": true
+        }
+      ]
+    },
+    "httpChecks": {
+      "healthStatus": 200,
+      "healthBody": {
+        "ok": true,
+        "status": "ok",
+        "service": "streamvault",
+        "version": "1.1.6",
+        "auth_required": true
+      },
+      "appJsStatus": 200,
+      "appJsContainsFeedbackFab": true
+    },
+    "preserved": "Existing data and recordings bind mounts, port, restart policy and environment were retained. The prior v1.1.5 image and the old official-tag image record were not deleted.",
+    "verifiedScope": "Final container identity, healthy status, HTTP health/version, delivery of the new UI asset marker, and preserved read-write mounts. No claim is made that a live broadcast was recorded end-to-end during this upgrade."
+  },
+  "knownLimitations": [
+    "No commercial code signing for Windows binaries or fpk launchers.",
+    "The x86 fpk is entry-point-only and validated in a Linux-compatible simulator, not on real x86 fnOS hardware.",
+    "The ARM fpk is an unchanged v1.1.5 launcher; installing it is independent of the backend container version.",
+    "Real-device NAS verification covers the final image, health, UI marker and mounts, not a full live-stream recording, remux/transcode, upload or every new feedback interaction.",
+    "The maintainer's fnOS rejected the direct official registry pull with errno 52428822; the applicable container came from a mirror tag with the same verified OCI digest. The direct official tag on that device still points at the earlier local image record.",
+    "The Windows feedback diagnostic sanitizer reduces sensitive fields but cannot guarantee removal of every possible user-entered secret."
+  ]
+}

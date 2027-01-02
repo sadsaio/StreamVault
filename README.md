@@ -149,7 +149,7 @@ Windows 下也可双击 `start.bat`。发布 ZIP 自带 `vendor/`，解压后即
 - 最终安装器未做商业代码签名；不同 Windows 版本的 SmartScreen、杀毒软件或企业策略可能影响安装体验。软件自身 CPU／内存占用取决于任务数、录制码率、转码参数和机器，并非承诺对任意环境都降低固定倍数。
 - 请只录制、下载、投稿和归档你有权保存的内容，并遵守目标平台条款与当地法律。本项目不绕过付费限制、访问控制或平台权限。
 
-功能验证矩阵与复现方法见 [验证记录](docs/VERIFICATION.md)。v1.1.6 的扫码轮询修复、Windows / NAS 同步发布详见 [v1.1.6 发布说明](docs/RELEASE-1.1.6.md)，最终 SHA-256 以 Release 的 `.sha256` 侧车文件为准；v1.1.5 图标、安装器、运行时与哈希见 [v1.1.5 发布说明](docs/RELEASE-1.1.5.md)。
+功能验证矩阵与复现方法见 [验证记录](docs/VERIFICATION.md)。v1.1.6 的扫码轮询修复、Windows / NAS 同步发布详见 [v1.1.6 发布说明](docs/RELEASE-1.1.6.md)，最终 SHA-256 以 Release 的 `.sha256` 侧车文件为准；最终代码提交、CI 运行、镜像 digest、资产来源与自有 NAS 验收见 [v1.1.6 发布记录](docs/release-records/v1.1.6.json)。v1.1.5 图标、安装器、运行时与哈希见 [v1.1.5 发布说明](docs/RELEASE-1.1.5.md)。
 
 ### 性能与界面工程
 
@@ -324,7 +324,7 @@ After signing in, use the floating **反馈 / Feedback** button at the bottom-ri
 - The final installer has no commercial code signature. SmartScreen, antivirus products, or enterprise policy may affect installation on different Windows systems. CPU and memory usage depend on task count, stream bitrates, transcode settings, and hardware; no fixed reduction is promised for every machine.
 - Record, download, publish, or archive only content you have the right to save, and follow the target platform's terms and applicable law. This project does not bypass payment restrictions, access controls, or platform permissions.
 
-The feature verification matrix and reproduction notes are in the [verification record](docs/VERIFICATION.md). The QR polling fix and synchronized Windows/NAS release for v1.1.6 are described in the [v1.1.6 release notes](docs/RELEASE-1.1.6.md), and the authoritative SHA-256 values are the `.sha256` sidecars attached to the Release; icon, installer, runtime, and hash details for v1.1.5 remain in the [v1.1.5 release notes](docs/RELEASE-1.1.5.md).
+The feature verification matrix and reproduction notes are in the [verification record](docs/VERIFICATION.md). The QR polling fix and synchronized Windows/NAS release for v1.1.6 are described in the [v1.1.6 release notes](docs/RELEASE-1.1.6.md), and the authoritative SHA-256 values are the `.sha256` sidecars attached to the Release; the [v1.1.6 release record](docs/release-records/v1.1.6.json) records the final code commit, CI run, image digests, asset provenance, and verification on the maintainer's own NAS. Icon, installer, runtime, and hash details for v1.1.5 remain in the [v1.1.5 release notes](docs/RELEASE-1.1.5.md).
 
 ### Performance and interface engineering
 
