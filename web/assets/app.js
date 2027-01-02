@@ -213,5 +213,68 @@ function renderLogs(){
   if(!rows.length){paint(box,'<div class="logrow"><span class="lmsg muted">当前筛选没有日志记录。</span></div>');return;}
   paint(box,rows.map(x=>{const extras=Object.keys(x).filter(k=>!["time","level","message"].includes(k)).map(k=>k+"="+(typeof x[k]==="string"?x[k]:JSON.stringify(x[k]))).join("  ·  ");return '<div class="logrow"><span class="ltime">'+esc(String(x.time||"").replace("T"," ").slice(5,19))+'</span><span class="llevel '+esc(x.level)+'">'+esc(String(x.level||"info").toUpperCase())+'</span><div><div class="lmsg">'+esc(x.message)+'</div>'+(extras?'<div class="lfields">'+esc(extras)+'</div>':'')+'</div></div>';}).join(""));
 }$("#logFilters").addEventListener("click",e=>{const b=e.target.closest("button[data-level]");if(!b)return;S.logLevel=b.dataset.level;$$("#logFilters button").forEach(x=>x.classList.toggle("active",x===b));renderLogs();});$("#refreshLogs").addEventListener("click",loadLogs);
+/* ---------- one-click feedback ---------- */
+const FEEDBACK_CATEGORIES=[["recording","录制"],["processing","压制"],["publish","B 站投稿"],["cloud","云归档"],["login","登录"],["danmaku","弹幕字幕"],["other","其他"]];
+const FEEDBACK_DEFAULT_CATEGORY={dashboard:"recording",library:"processing",bili:"publish",cloud:"cloud"};
+const FEEDBACK_GITHUB="https://github.com/sadsaio/StreamVault/issues/new";
+const FEEDBACK_GITHUB_ISSUES="https://github.com/sadsaio/StreamVault/issues";
+const FB={seq:0,cacheKey:"",cache:null,busy:false,timer:null};
+function fbPayload(){const active=document.querySelector(".fb-chip[aria-pressed='true']");return{category:active?active.dataset.fbCat:"other",note:($("#fbNote")?.value||"").trim(),include_logs:!!$("#fbIncludeLogs")?.checked,view:S.view||""};}
+function fbSetSummary(html,isError){const el=$("#fbSummary");if(!el)return;el.classList.toggle("is-error",!!isError);el.innerHTML=html;}
+function fbRenderReport(j){const el=$("#fbSummary");if(!el)return;const m=j.meta||{};let detail="未附带运行日志";if(m.include_logs){detail=(Number(m.error_count||0)>0?"发现 <strong>"+esc(m.error_count)+"</strong> 条错误日志，已挑选 <strong>"+esc(m.log_count)+"</strong> 条现场日志":"未发现错误日志，已附带最近 <strong>"+esc(m.log_count)+"</strong> 条运行日志");}el.classList.remove("is-error");el.innerHTML="<strong>已整理好</strong>：v"+esc(m.version||"未知")+" · "+esc(m.deployment||"本机")+" · "+detail;const pre=$("#fbPreview");if(pre)pre.textContent=j.report||"";const count=$("#fbPreviewCount");if(count)count.textContent=Number(m.report_chars||0).toLocaleString("zh-CN")+" 字";}
+async function fbEnsureReport(){const payload=fbPayload(),key=JSON.stringify(payload),seq=++FB.seq;if(FB.cache&&FB.cacheKey===key)return FB.cache;fbSetSummary("正在整理版本、环境和最近错误现场…");try{const j=await api("/api/feedback/report",{method:"POST",body:payload});if(seq===FB.seq&&document.querySelector(".fb-chip")){FB.cache=j;FB.cacheKey=key;fbRenderReport(j);}return j;}catch(err){if(seq===FB.seq)fbSetSummary("<strong>诊断信息整理失败</strong>："+esc(err&&err.message?err.message:String(err)),true);throw err;}}
+function fbDraftChanged(){FB.cache=null;FB.cacheKey="";FB.seq++;clearTimeout(FB.timer);const el=$("#fbSummary");if(el){el.classList.remove("is-error");el.textContent="正在更新诊断摘要…";}FB.timer=setTimeout(()=>{FB.timer=null;if(!document.querySelector(".fb-chip"))return;fbEnsureReport().catch(()=>{});},350);}
+function fbSetBusy(busy){FB.busy=!!busy;["#fbCopy","#fbSave","#fbGithub"].forEach(s=>{const b=$(s);if(b)b.disabled=!!busy;});}
+async function fbRunAction(fn){if(FB.busy)return;fbSetBusy(true);try{await fn();}catch(err){toast(err&&err.message?err.message:String(err),"error",6500);}finally{if(document.querySelector(".fb-chip"))fbSetBusy(false);else FB.busy=false;}}
+async function fbCopyText(text){try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(text);return true;}}catch(_){}const ta=document.createElement("textarea");ta.value=text;ta.setAttribute("readonly","");ta.style.cssText="position:fixed;left:-9999px;top:0;opacity:0";document.body.appendChild(ta);ta.select();let ok=false;try{ok=document.execCommand("copy");}catch(_){}ta.remove();return ok;}
+function fbShowPreview(select){const details=$("#fbPreviewDetails");if(!details)return;details.open=true;if(!select)return;const pre=$("#fbPreview");if(!pre)return;try{const range=document.createRange();range.selectNodeContents(pre);const sel=window.getSelection();sel.removeAllRanges();sel.addRange(range);pre.focus({preventScroll:true});}catch(_){}}
+async function fbCopyAction(){await fbRunAction(async()=>{const j=await fbEnsureReport();const ok=await fbCopyText(j.report||"");if(!ok){fbShowPreview(true);toast("浏览器不允许写入剪贴板，已展开预览，请手动选中复制。","warn",7000);return;}toast("诊断信息已复制，可以粘贴到聊天或 GitHub Issue。","success",4500);});}
+async function fbSaveAction(){await fbRunAction(async()=>{const j=await fbEnsureReport();const name=(j.meta&&j.meta.filename)||"StreamVault-feedback.txt";const blob=new Blob([j.report||""],{type:"text/plain;charset=utf-8"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download=name;a.style.display="none";document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);toast("诊断包已保存："+name,"success",5000);});}
+async function fbGithubAction(){if(FB.busy)return;const tab=window.open("","_blank");fbSetBusy(true);try{const j=await fbEnsureReport();const m=j.meta||{},copied=await fbCopyText(j.report||"");const title="[反馈] "+(m.category_label||"问题反馈")+" · v"+(m.version||"未知");const build=body=>FEEDBACK_GITHUB+"?title="+encodeURIComponent(title)+"&body="+encodeURIComponent(body);let body=j.report||"",shortened=false;if(build(body).length>6000){shortened=true;const note=m.note||"";const snippet=note.length>260?note.slice(0,260)+"…":note;body=["## 问题分类",m.category_label||"未选择","","## 补充描述",snippet||"（用户未填写文字描述）","","## 环境摘要","- 版本：v"+(m.version||"未知"),"- 运行方式："+(m.deployment||"未知"),"- 系统："+(m.os||"未知"),"- 日志："+(m.include_logs?"发现 "+Number(m.error_count||0)+" 条错误，报告含 "+Number(m.log_count||0)+" 条现场日志":"用户未附带日志"),"","> 完整脱敏诊断已复制到剪贴板。请在这里按 Ctrl+V 粘贴完整报告后再提交；提交前请检查是否包含不想公开的内容。"].join("\n");if(build(body).length>6000)body=body.slice(0,800);}const url=build(body);if(tab&&!tab.closed){try{tab.opener=null;}catch(_){}tab.location.href=url;if(shortened)toast(copied?"已打开 GitHub；完整诊断已复制，在正文按 Ctrl+V 粘贴后再提交。":"已打开 GitHub；浏览器未允许自动复制，请展开预览手动复制完整诊断。",copied?"success":"warn",7000);else toast(copied?"已打开 GitHub 新建 Issue，脱敏诊断已一并带入。":"已打开 GitHub；浏览器未允许自动复制，如需补充可展开预览手动复制。",copied?"success":"warn",6500);closeModal();}else{fbShowPreview(false);toast("浏览器拦截了新窗口。请允许弹窗，或点「仅复制」后手动打开 GitHub Issues。","warn",7500);}}catch(err){if(tab&&!tab.closed){try{tab.close();}catch(_){}}toast(err&&err.message?err.message:String(err),"error",6500);}finally{if(document.querySelector(".fb-chip"))fbSetBusy(false);else FB.busy=false;}}
+function openFeedbackDialog(){
+  clearTimeout(FB.timer);FB.timer=null;FB.cache=null;FB.cacheKey="";FB.busy=false;FB.seq++;
+  const preset=FEEDBACK_DEFAULT_CATEGORY[S.view]||"other";
+  const chips=FEEDBACK_CATEGORIES.map(c=>'<button type="button" class="fb-chip" data-fb-cat="'+c[0]+'" aria-pressed="'+(c[0]===preset?"true":"false")+'">'+esc(c[1])+'</button>').join("");
+  $("#modalBody").innerHTML='<h2>问题反馈</h2><p class="fb-lead">不用写清楚，也能反馈。下面会自动整理版本、环境与最近错误现场；内容只在你的浏览器生成，不会自动上传。</p>'
+    +'<div class="fb-block"><div class="fb-label" id="fbCategoryLabel">大概是哪一类？<small>可不选</small></div><div class="fb-chips" role="group" aria-labelledby="fbCategoryLabel">'+chips+'</div></div>'
+    +'<div class="fb-block"><label class="fb-label" for="fbNote">补充一句（可选）<small>最多 1000 字</small></label><textarea class="fb-textarea" id="fbNote" maxlength="1000" placeholder="例如：点「开始监控」后一直显示未开播，实际直播间正在播。"></textarea></div>'
+    +'<div class="fb-options"><label class="fb-include"><input type="checkbox" id="fbIncludeLogs" checked><span>附带最近错误现场（自动脱敏）</span></label><span class="fb-options-note">不含配置、登录凭据、数据库或录像</span></div>'
+    +'<div class="fb-summary" id="fbSummary" role="status" aria-live="polite">正在整理版本、环境和最近错误现场…</div>'
+    +'<details class="fb-preview" id="fbPreviewDetails"><summary>查看将要反馈的内容<span id="fbPreviewCount"></span></summary><pre id="fbPreview" tabindex="0"></pre></details>'
+    +'<p class="fb-privacy">GitHub Issue 是公开的。提交前请先看预览；自动脱敏可能有遗漏，别把不想公开的内容发出去。完整日志建议私发开发者。<a href="'+FEEDBACK_GITHUB_ISSUES+'" target="_blank" rel="noopener">打开 GitHub Issues</a></p>'
+    +'<div class="modal-actions fb-actions"><button type="button" class="btn ghost" id="fbCopy">仅复制</button><button type="button" class="btn ghost" id="fbSave">保存诊断包</button><button type="button" class="btn primary" id="fbGithub"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h6v6"/><path d="M10 14 21 3"/><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/></svg><span>复制并去 GitHub</span></button></div>';
+  openModal();
+  $$(".fb-chip").forEach(b=>b.addEventListener("click",()=>{$$(".fb-chip").forEach(x=>x.setAttribute("aria-pressed",x===b?"true":"false"));fbDraftChanged();}));
+  $("#fbNote").addEventListener("input",fbDraftChanged);
+  $("#fbIncludeLogs").addEventListener("change",fbDraftChanged);
+  $("#fbCopy").addEventListener("click",fbCopyAction);
+  $("#fbSave").addEventListener("click",fbSaveAction);
+  $("#fbGithub").addEventListener("click",fbGithubAction);
+  $("#fbPreviewDetails").addEventListener("toggle",()=>{const d=$("#fbPreviewDetails");if(d&&d.open&&!FB.cache)fbEnsureReport().catch(()=>{});});
+  fbEnsureReport().catch(()=>{});
+}
+function fbSyncFabPosition(){
+  const fab=$("#feedbackFab");if(!fab)return;
+  const base=parseFloat(getComputedStyle(fab).getPropertyValue("--fb-bottom"))||14;
+  const vh=window.innerHeight, fh=fab.offsetHeight||46;
+  const defaultTop=vh-base-fh;
+  let bottom=base;
+  const bar=document.querySelector("#settingsForm .savebar");
+  if(bar){
+    const r=bar.getBoundingClientRect(),gap=10;
+    if(r.height>0&&r.bottom>0&&r.top>0&&r.top<vh&&r.bottom>defaultTop-gap){
+      const lifted=vh-r.top+gap;
+      if(lifted+fh<vh)bottom=Math.max(bottom,lifted);
+    }
+  }
+  fab.style.bottom=bottom+"px";
+}
+let fbSyncFrame=0;
+function fbQueueSync(){if(fbSyncFrame)return;fbSyncFrame=requestAnimationFrame(()=>{fbSyncFrame=0;fbSyncFabPosition();});}
+window.addEventListener("scroll",fbQueueSync,{passive:true});
+window.addEventListener("resize",fbQueueSync);
+if(window.MutationObserver)new MutationObserver(fbQueueSync).observe(document.body,{attributes:true,attributeFilter:["data-view"]});
+fbQueueSync();
+$("#feedbackFab").addEventListener("click",openFeedbackDialog);
 /* ---------- boot ---------- */
 switchView("dashboard");refreshState(true);initNasSecurity();document.addEventListener("visibilitychange",handleVisibility);

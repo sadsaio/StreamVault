@@ -7,6 +7,7 @@ from starlette.requests import Request
 from . import __version__
 from .config import DEFAULTS, RUNTIME_DIR, BASE_DIR, find_ffmpeg, ensure_runtime
 from .storage import now_iso
+from .feedback import build_feedback_report
 from .postprocess import CREATE_NO_WINDOW
 
 def ok(data=None,**extra): return JSONResponse({"ok":True,**(data or {}),**extra})
@@ -25,7 +26,7 @@ class Api:
         self.login_limiter=LoginRateLimiter()
     def routes(self):
         from starlette.routing import Route
-        return [Route("/api/version",self.version),Route("/api/auth/status",self.auth_status),Route("/api/auth/login",self.auth_login,methods=["POST"]),Route("/api/auth/logout",self.auth_logout,methods=["POST"]),Route("/api/auth/password",self.auth_password,methods=["POST"]),Route("/api/state",self.state),Route("/api/tasks",self.tasks,methods=["GET","POST"]),Route("/api/tasks/{tid}",self.task_item,methods=["GET","PATCH","DELETE"]),Route("/api/tasks/{tid}/{action}",self.task_action,methods=["POST"]),Route("/api/config",self.config,methods=["GET","PUT"]),Route("/api/recordings/{rid}/file",self.record_file),Route("/api/recordings/{rid}/{action}",self.record_action,methods=["POST"]),Route("/api/recordings/{rid}",self.record_item,methods=["DELETE"]),Route("/api/uploads/{uid}/{action}",self.upload_action,methods=["POST"]),Route("/api/uploads/{uid}",self.upload_item,methods=["DELETE"]),Route("/api/bili/status",self.bili_status),Route("/api/bili/qr/start",self.bili_start,methods=["POST"]),Route("/api/bili/qr/poll",self.bili_poll,methods=["POST"]),Route("/api/bili/logout",self.bili_logout,methods=["POST"]),Route("/api/notify/test",self.notify_test,methods=["POST"]),Route("/api/logs",self.logs),Route("/api/diagnostics",self.diagnostics),Route("/api/open-folder",self.open_folder,methods=["POST"]),Route("/api/cloud/status",self.cloud_status),Route("/api/cloud/connect",self.cloud_connect,methods=["POST"]),Route("/api/cloud/disconnect",self.cloud_disconnect,methods=["POST"]),Route("/api/cloud/browse",self.cloud_browse),Route("/api/cloud/link",self.cloud_link,methods=["POST"]),Route("/api/cloud/uploads",self.cloud_uploads,methods=["GET","POST"]),Route("/api/cloud/uploads/{uid}/{action}",self.cloud_upload_action,methods=["POST"]),Route("/api/cloud/uploads/{uid}",self.cloud_upload_item,methods=["DELETE"])]
+        return [Route("/api/version",self.version),Route("/api/auth/status",self.auth_status),Route("/api/auth/login",self.auth_login,methods=["POST"]),Route("/api/auth/logout",self.auth_logout,methods=["POST"]),Route("/api/auth/password",self.auth_password,methods=["POST"]),Route("/api/state",self.state),Route("/api/tasks",self.tasks,methods=["GET","POST"]),Route("/api/tasks/{tid}",self.task_item,methods=["GET","PATCH","DELETE"]),Route("/api/tasks/{tid}/{action}",self.task_action,methods=["POST"]),Route("/api/config",self.config,methods=["GET","PUT"]),Route("/api/recordings/{rid}/file",self.record_file),Route("/api/recordings/{rid}/{action}",self.record_action,methods=["POST"]),Route("/api/recordings/{rid}",self.record_item,methods=["DELETE"]),Route("/api/uploads/{uid}/{action}",self.upload_action,methods=["POST"]),Route("/api/uploads/{uid}",self.upload_item,methods=["DELETE"]),Route("/api/bili/status",self.bili_status),Route("/api/bili/qr/start",self.bili_start,methods=["POST"]),Route("/api/bili/qr/poll",self.bili_poll,methods=["POST"]),Route("/api/bili/logout",self.bili_logout,methods=["POST"]),Route("/api/notify/test",self.notify_test,methods=["POST"]),Route("/api/logs",self.logs),Route("/api/diagnostics",self.diagnostics),Route("/api/feedback/report",self.feedback_report,methods=["POST"]),Route("/api/open-folder",self.open_folder,methods=["POST"]),Route("/api/cloud/status",self.cloud_status),Route("/api/cloud/connect",self.cloud_connect,methods=["POST"]),Route("/api/cloud/disconnect",self.cloud_disconnect,methods=["POST"]),Route("/api/cloud/browse",self.cloud_browse),Route("/api/cloud/link",self.cloud_link,methods=["POST"]),Route("/api/cloud/uploads",self.cloud_uploads,methods=["GET","POST"]),Route("/api/cloud/uploads/{uid}/{action}",self.cloud_upload_action,methods=["POST"]),Route("/api/cloud/uploads/{uid}",self.cloud_upload_item,methods=["DELETE"])]
     async def wrap(self,fn,*a,**kw):
         try: return await fn(*a,**kw)
         except KeyError as exc: return err(str(exc).strip("'") or "对象不存在",404)
@@ -197,7 +198,7 @@ class Api:
         try: n=max(1,min(1000,int(request.query_params.get("limit","240"))))
         except ValueError: n=240
         return JSONResponse({"ok":True,"logs":list(self.log.items)[-n:]})
-    async def diagnostics(self,request):
+    def collect_diagnostics(self):
         ff=find_ffmpeg(); info={"os":platform.platform(),"python":sys.version.split()[0],"version":__version__,"runtime_dir":str(RUNTIME_DIR),"data_dir":str(BASE_DIR),"ffmpeg_path":ff or "","ffmpeg_version":"","encoders":{},"yt_dlp":"","streamget":"","biliup":str(self.uploader._find_biliup() or ""),"checks":[]}
         if ff:
             try:
@@ -211,7 +212,24 @@ class Api:
             import streamget; info["streamget"]=str(getattr(streamget,"__version__","installed"))
         except Exception: pass
         info["checks"]=[{"name":"FFmpeg 可执行文件","ok":bool(ff),"detail":ff or "未找到"},{"name":"视频编码器 libx264 / AAC","ok":all(info["encoders"].get(k) for k in ("libx264","aac")),"detail":str(info["encoders"])},{"name":"直播提取器 streamget","ok":bool(info["streamget"]),"detail":info["streamget"]},{"name":"yt-dlp 回退提取器","ok":bool(info["yt_dlp"]),"detail":info["yt_dlp"]},{"name":"B 站扫码会话","ok":bool(self.auth.status(False).get("logged_in")),"detail":self.auth.status(False).get("uname") or "未登录"},{"name":"biliup 上传内核（可选）","ok":bool(info["biliup"]),"detail":info["biliup"] or "未安装：仅影响 B 站稿件上传，不影响录制/弹幕/压制"}]
-        return JSONResponse({"ok":True,"diagnostics":info})
+        return info
+    async def diagnostics(self,request):
+        return JSONResponse({"ok":True,"diagnostics":self.collect_diagnostics()})
+    async def feedback_report(self,request):
+        async def run():
+            self._require_json(request)
+            d=await body(request)
+            include_logs=d.get("include_logs",True) is not False
+            result=build_feedback_report(
+                diag=self.collect_diagnostics(),
+                logs=self.log.recent(limit=3000) if include_logs else [],
+                note=str(d.get("note") or "")[:2000],
+                category=str(d.get("category") or "other")[:40],
+                include_logs=include_logs,
+                view=str(d.get("view") or "")[:40],
+            )
+            return JSONResponse({"ok":True,**result})
+        return await self.wrap(run)
     async def open_folder(self,request):
         async def run():
             if os.name != "nt": return err("无界面 NAS 版不能打开服务器文件管理器；请从 SMB / SFTP / 文件应用访问录像目录",400)

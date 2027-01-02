@@ -2,7 +2,7 @@
 from __future__ import annotations
 from collections import deque
 from datetime import datetime, timezone
-import json, sqlite3, threading
+import json, sqlite3, sys, threading, traceback, uuid
 from pathlib import Path
 from typing import Any
 
@@ -20,6 +20,16 @@ class AppLog:
         self.items: deque[dict] = deque(maxlen=capacity); self.lock = threading.RLock()
         self._listeners: list = []
     def emit(self, level: str, message: str, **fields: Any) -> dict:
+        if level == "error":
+            fields.setdefault("error_id", uuid.uuid4().hex[:8])
+            if "traceback" not in fields:
+                exc = sys.exc_info()[1]
+                if exc is not None:
+                    try:
+                        tb = "".join(traceback.format_exception(type(exc), exc, exc.__traceback__))
+                        fields["traceback"] = tb.strip()[-12000:]
+                    except Exception:
+                        pass
         item = {"time": now_iso(), "level": level, "message": str(message)}
         if fields: item.update(fields)
         with self.lock:

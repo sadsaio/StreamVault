@@ -128,6 +128,10 @@ Windows 下也可双击 `start.bat`。发布 ZIP 自带 `vendor/`，解压后即
 - **本地优先**：HTTP 服务仅绑定 `127.0.0.1`，默认不向局域网或公网提供监听。录制引擎和上传器只会访问你配置的直播源、通知服务、OpenList 和投稿目标。
 - **不要公开运行数据**：配置可能含平台 Cookie、通知令牌或服务地址；日志可能记录本地路径或请求上下文。提交 Issue 前请脱敏，永远不要上传 `runtime/`、`recordings/`、`work/` 或 `dist/` 中的个人实例数据。
 
+### 问题反馈
+
+登录后右下角有悬浮的「反馈」按钮。点开后不用写长描述：可点选问题环节、补充一句可选说明；应用会在本机整理版本、系统、FFmpeg／提取器状态和最近错误现场（含异常类型、8 位错误编号与堆栈），并可预览报告。支持「仅复制」「保存诊断包」或「复制并去 GitHub」打开预填的新 Issue；**不会自动上传**。报告会尝试脱敏链接、常见凭据字段、本地路径、内网地址、邮箱与手机号，不会打包配置、Cookie、认证数据、数据库或录像；自动脱敏可能有遗漏，GitHub Issue 公开可见，提交前请检查预览并删改不想公开的内容。完整日志建议走私密渠道。
+
 ### 验证范围与边界（如实说明）
 
 **已完成的真实动态验证**
@@ -163,11 +167,13 @@ streamvault/                核心源码
   openlist.py               OpenList 登录、令牌续期、文件 API、DPAPI 凭据
   cloud_archive.py          云归档状态、路径模板、队列、重试与事件接线
   storage.py / config.py    SQLite、日志、配置校验与原子写入
+  feedback.py               本地脱敏反馈报告（环境摘要、错误现场、GitHub 预填）
   api.py / app.py           HTTP API、ASGI 组合、原生窗口与启动
 web/                        无构建步骤的自研 SPA
   index.html / assets/      app.js、cloud.js、flat-ui.css、cloud.css、品牌 SVG
 docs/                       发布说明、验证、云归档、界面验收与第三方许可
 tests/test_core.py          离线核心单元回归
+tests/test_feedback.py      反馈脱敏、错误现场与路由回归
 vendor/                     Release 包随附的第三方运行时、FFmpeg 与元数据（不提交进 Git）
 THIRD_PARTY_NOTICES.md      第三方组件归属与再分发提示
 requirements.txt            重建开发环境时的直接 Python 依赖
@@ -296,6 +302,10 @@ See the [Cloud Archive guide](docs/CLOUD-ARCHIVE.md) for the complete workflow, 
 - **Local-first networking.** The HTTP service binds to `127.0.0.1` only and is not exposed to the LAN or Internet by default. The recording engine and uploader contact only the stream sources, notification endpoints, OpenList instance, and publishing destinations you configure.
 - **Do not publish live instance data.** Configuration can contain platform cookies, notification tokens, or service addresses; logs can contain local paths or request context. Sanitize before opening an issue, and never upload `runtime/`, `recordings/`, `work/`, or personal `dist/` contents.
 
+### Feedback
+
+After signing in, use the floating **反馈 / Feedback** button at the bottom-right. The dialog lets you optionally pick an area and add a short note; StreamVault then prepares a previewable local report containing version, OS, FFmpeg/extractor status, and the recent error context (error type, short error ID, and traceback when available). You can copy it, save the diagnostic text file, or open a prefilled GitHub issue. **Nothing is uploaded automatically.** The report attempts to redact URLs, common credential fields, local paths, private IPs, emails, and phone numbers, and never bundles config, cookies, authentication data, the database, or recordings. Review the preview before submitting because redaction can miss something and GitHub issues are public; share full logs privately.
+
 ### Verified scope and limits
 
 **Dynamically verified on real components**
@@ -331,11 +341,13 @@ streamvault/                Core source
   openlist.py               OpenList login, token renewal, file API, DPAPI credentials
   cloud_archive.py          Archive state, path templates, queue, retry, event wiring
   storage.py / config.py    SQLite, logs, validated configuration, atomic writes
+  feedback.py               Local redacted feedback report (environment, error context, GitHub prefill)
   api.py / app.py           HTTP API, ASGI composition, native window and launch
 web/                        Self-contained SPA with no build step
   index.html / assets/      app.js, cloud.js, flat-ui.css, cloud.css, brand SVG
 docs/                       Release notes, verification, cloud guide, UI records, licenses
 tests/test_core.py          Offline core regression tests
+tests/test_feedback.py      Feedback redaction, context and route regressions
 vendor/                     Third-party runtime, FFmpeg, metadata shipped with Releases (not tracked in Git)
 THIRD_PARTY_NOTICES.md      Component attribution and redistribution notes
 requirements.txt            Direct Python dependencies for a development environment
