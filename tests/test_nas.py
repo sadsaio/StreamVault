@@ -106,5 +106,36 @@ class PosixVaultTests(unittest.TestCase):
             self.assertFalse(vault._key_path.exists())
 
 
+class RouteRegistrationTests(unittest.TestCase):
+    """Regression: POST /api/bili/qr/poll was registered GET-only and answered 405.
+
+    The login page posts the JSON body {"qrcode_key": ...}; Starlette's default
+    Route allows GET only, so the frontend's api() could not parse the
+    plain-text 405 and the dialog showed the generic
+    "网络波动，稍后自动重试…" message even though the QR code was valid.
+    """
+
+    def test_frontend_post_to_qr_poll_reaches_handler(self):
+        from types import SimpleNamespace
+        from starlette.applications import Starlette
+        from starlette.testclient import TestClient
+        from streamvault.api import Api
+
+        seen = {}
+
+        class FakeBili:
+            def qr_poll(self, key):
+                seen["key"] = key
+                return {"status": "waiting", "message": "请使用 B 站手机客户端扫码"}
+
+        stub = SimpleNamespace(engine=None, config=None, repo=None, log=None, auth=FakeBili(), uploader=None, cloud=None, notifier=None, admin_auth=None)
+        app = Starlette(routes=Api(stub).routes())
+        with TestClient(app) as client:
+            r = client.post("/api/bili/qr/poll", json={"qrcode_key": "synthetic-key"})
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.json(), {"ok": True, "status": "waiting", "message": "请使用 B 站手机客户端扫码"})
+        self.assertEqual(seen["key"], "synthetic-key")
+
+
 if __name__ == "__main__":
     unittest.main()
