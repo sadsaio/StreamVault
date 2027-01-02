@@ -3,7 +3,7 @@
 <h1>星舷录播 · StreamVault</h1>
 <p><strong>把每一场直播，稳稳留下来。</strong><br><em>Your broadcast, safely archived.</em></p>
 <p>
-<img alt="Version" src="https://img.shields.io/badge/version-1.1.5-FF5C35">
+<img alt="Version" src="https://img.shields.io/badge/version-1.1.6-FF5C35">
 <img alt="Windows desktop" src="https://img.shields.io/badge/Windows-desktop%2010%20%7C%2011-182328">
 <img alt="飞牛 fnOS ARM64 版，真机实跑验证" src="https://img.shields.io/badge/%E9%A3%9E%E7%89%9B%20fnOS-ARM64%E7%89%88%20%C2%B7%20%E7%9C%9F%E6%9C%BA%E5%AE%9E%E8%B7%91-1F8A68">
 <img alt="Docker" src="https://img.shields.io/badge/Docker-amd64%20%7C%20arm64-1F8A68">
@@ -13,7 +13,7 @@
 </div>
 
 > [!IMPORTANT]
-> **飞牛 fnOS 用户直接看这里：v1.1.5 已提供 ARM64 版本，并在真实飞牛设备上运行验证。** 它和 Windows 桌面版是同一产品的两种正式形态；无需翻到文末找 NAS 说明。
+> **飞牛 fnOS 用户直接看这里：v1.1.6 已同步发布 Windows 桌面版与 amd64 / arm64 NAS 镜像，修复 B 站扫码登录轮询返回 HTTP 405 的问题。** ARM64 容器版已在真实飞牛设备上运行验证；它和 Windows 桌面版是同一产品的两种正式形态，无需翻到文末找 NAS 说明。
 >
 > **首次登录（全新安装）：用户名 `admin`，初始密码 `admin123`。** 初始口令固定公开，仅用于可信局域网内的第一次登录；请登录后立即在 **设置 → NAS 访问保护** 改成只有你知道的强密码（至少 12 个字符）。已有安装修改过的密码不会被重置。
 
@@ -22,8 +22,8 @@
 | 你的设备 | 版本形态 | 直接获取 |
 | --- | --- | --- |
 | **飞牛 fnOS ARM64** | **Docker 容器版 + 可选品牌图标 fpk**。浏览器登录，7×24 无界面运行；支持开机自启与持久化数据、录像卷。ARM64 真机已验证安装、图标和登录页。 | **[下载 ARM64 桌面图标 fpk](https://github.com/sadsaio/StreamVault/releases/download/v1.1.5/StreamVault_1.1.5_arm.fpk)** · [`compose.yaml`](compose.yaml) · **[飞牛部署指南](docs/NAS-FNOS.md)** |
-| **飞牛 fnOS / 其他 Linux NAS，amd64 或 arm64** | 同一 Docker 镜像的原生 `linux/amd64` / `linux/arm64` 容器版，不依赖 Windows。 | **[拉取 `ghcr.io/sadsaio/streamvault:nas-1.1.5`](https://github.com/sadsaio/StreamVault/pkgs/container/streamvault)** · [`compose.yaml`](compose.yaml) · [部署指南](docs/NAS-FNOS.md) |
-| **Windows 10 / 11 x64** | 原生桌面安装版或便携版，包含录制、压制、B 站投稿与 OpenList 云归档。 | **[Windows 安装包](https://github.com/sadsaio/StreamVault/releases/download/v1.1.5/StreamVault-Setup-1.1.5.exe)** · **[便携 ZIP](https://github.com/sadsaio/StreamVault/releases/download/v1.1.5/StreamVault-1.1.5.zip)** |
+| **飞牛 fnOS / 其他 Linux NAS，amd64 或 arm64** | 同一 Docker 镜像的原生 `linux/amd64` / `linux/arm64` 容器版，不依赖 Windows。 | **[拉取 `ghcr.io/sadsaio/streamvault:nas-1.1.6`](https://github.com/sadsaio/StreamVault/pkgs/container/streamvault)** · [`compose.yaml`](compose.yaml) · [部署指南](docs/NAS-FNOS.md) |
+| **Windows 10 / 11 x64** | 原生桌面安装版或便携版，包含录制、压制、B 站投稿与 OpenList 云归档。 | **[Windows 安装包](https://github.com/sadsaio/StreamVault/releases/download/v1.1.6/StreamVault-Setup-1.1.6.exe)** · **[便携 ZIP](https://github.com/sadsaio/StreamVault/releases/download/v1.1.6/StreamVault-1.1.6.zip)** |
 
 > **fnOS 三步启动：** ① 把 [`compose.yaml`](compose.yaml) 放到 NAS 的 `StreamVault` 目录并执行 `docker compose up -d`；② 浏览器打开 `http://NAS_IP:8765/`，首次登录用 **`admin` / `admin123`**（同一份明文记录在 `/data/auth/initial_admin_password.txt`）；③ ARM64 机型可在启动容器后安装上面的 **fpk 桌面图标包**。fpk 是未签名的桌面入口壳，只负责应用图标与打开 URL；启停、升级、数据和录像的持久化由 Docker 容器负责。[完整部署、登录与安全说明 →](docs/NAS-FNOS.md)
 
@@ -36,18 +36,17 @@
 **星舷录播（StreamVault）** 是一套本地优先的直播录制与创作工作台，同时提供 **Windows 原生桌面版**与 **飞牛 fnOS / Linux NAS 容器版**。它把直播源监控、自动录制与分片、录像管理、FFmpeg 压制、弹幕与字幕处理、B 站投稿和可选云归档放进同一个产品：Windows 上在一个桌面窗口内完成，飞牛上则通过浏览器登录 7×24 运行。两个版本共用业务 API 与数据模型，但运行形态不同，按上表选择即可。
 
 
-> **飞牛 fnOS / Linux NAS 容器版（v1.1.5）**：无界面运行、浏览器登录，内置 Python 3.13、FFmpeg、中文字体与直播提取器，提供 `linux/amd64` 与 `linux/arm64` 镜像 `ghcr.io/sadsaio/streamvault:nas-1.1.5`。在 fnOS 中下载 [`compose.yaml`](compose.yaml) 后执行 `docker compose up -d`，全新安装的首次登录用户名固定为 `admin`、初始密码固定为 `admin123`，同时记录在容器的 `/data/auth/initial_admin_password.txt`；登录后请立即改为自己的强密码。完整步骤、反向代理、数据迁移与功能边界见 **[飞牛 NAS 部署指南](docs/NAS-FNOS.md)**。ARM64 飞牛还可在启动容器后安装 [桌面包 fpk](https://github.com/sadsaio/StreamVault/releases/download/v1.1.5/StreamVault_1.1.5_arm.fpk) 获得应用图标；它只是未签名的桌面入口，启停/升级仍由 Docker 管理。Windows 桌面安装包与本文其余性能数据仍对应桌面版。
+> **飞牛 fnOS / Linux NAS 容器版（v1.1.6）**：无界面运行、浏览器登录，内置 Python 3.13、FFmpeg、中文字体与直播提取器，提供 `linux/amd64` 与 `linux/arm64` 镜像 `ghcr.io/sadsaio/streamvault:nas-1.1.6`。在 fnOS 中下载 [`compose.yaml`](compose.yaml) 后执行 `docker compose up -d`，全新安装的首次登录用户名固定为 `admin`、初始密码固定为 `admin123`，同时记录在容器的 `/data/auth/initial_admin_password.txt`；登录后请立即改为自己的强密码。完整步骤、反向代理、数据迁移与功能边界见 **[飞牛 NAS 部署指南](docs/NAS-FNOS.md)**。ARM64 飞牛还可在启动容器后安装 [桌面包 fpk](https://github.com/sadsaio/StreamVault/releases/download/v1.1.5/StreamVault_1.1.5_arm.fpk) 获得应用图标；它只是未签名的桌面入口，启停/升级仍由 Docker 管理。Windows 桌面安装包与本文其余性能数据仍对应桌面版。
 
 设计语言是 **Signal Ember · 暖纸、墨色、信号橙与纯直角**。暖纸色画布承载象牙白工作面，深墨色负责导航与主控区，朱橙色只强调正在发生的事。无需云端账户即可使用本地功能；所有前端资源、字体与图标离线可用。
 
-![星舷录播 v1.1.5 工作台概览](docs/screenshots/dashboard.png)
+![星舷录播 v1.1.6 工作台概览](docs/screenshots/dashboard.png)
 
-### v1.1.5 发布重点
+### v1.1.6 发布重点
 
-- **全新品牌图标与统一图标系统**：以暖橙方块、墨色录点与四段同心信号弧组成「星弦信号」标记；界面、原生窗口、任务栏、开始菜单和浏览器图标同步更新，动态与导航图标统一为 Lucide 线性风格。
-- **真正的 Windows 安装包**：`StreamVault-Setup-1.1.5.exe` 内置 Python 3.13.5 与完整运行依赖，不要求收件人预装 Python；静默安装、原生 WebView2 启动与卸载均已在隔离目录实测。
-- **功能内核保持稳定**：录制、分片、压制、投稿队列、OpenList 云归档、配置格式与 HTTP API 的业务行为保持不动。原生标题栏以及系统最小化、最大化、关闭按钮保持原样。
-
+- **修复 B 站扫码登录**：`POST /api/bili/qr/poll` 已正确注册为 POST 路由，解决浏览器轮询收到 HTTP 405、一直停在“网络波动，稍后自动重试...”的问题；Windows 桌面版与 NAS 容器版共用同一修复。
+- **双端统一版本**：Windows 安装包、便携版与 `linux/amd64` / `linux/arm64` 容器镜像统一为 `1.1.6`；`/api/version`、`/api/health`、页面版本角标与镜像标签同步更新。
+- **延续稳定内核**：v1.1.5 引入的品牌图标、扁平化界面、录制/转码/投稿/OpenList 云归档与安装器机制保持不变；NAS 镜像仍内置 Python 3.13、FFmpeg、中文字体与直播提取器。
 > [!NOTE]
 > 安装器由官方 Inno Setup 编译，但当前产物**没有商业 Authenticode 代码签名**。分发时 Windows SmartScreen 可能提示「未知发布者」。请以 Release 中的 SHA-256 校验下载完整性；这与软件功能无关。
 
@@ -57,15 +56,15 @@
 
 | 选择 | 文件 | 适合谁 | 运行时 |
 | --- | --- | --- | --- |
-| **推荐 · Windows 安装包** | `StreamVault-Setup-1.1.5.exe` | 大多数用户；需要桌面／开始菜单入口 | 自带 Python 3.13.5、应用依赖与 FFmpeg，无需另装 Python |
-| **绿色便携版** | `StreamVault-1.1.5.zip` | 不想安装、希望解压即用或自行检查内容 | 需系统已有 **Python 3.13 x64**；附带 `vendor/`、FFmpeg 等运行依赖 |
+| **推荐 · Windows 安装包** | `StreamVault-Setup-1.1.6.exe` | 大多数用户；需要桌面／开始菜单入口 | 自带 Python 3.13.5、应用依赖与 FFmpeg，无需另装 Python |
+| **绿色便携版** | `StreamVault-1.1.6.zip` | 不想安装、希望解压即用或自行检查内容 | 需系统已有 **Python 3.13 x64**；附带 `vendor/`、FFmpeg 等运行依赖 |
 
 每次发布的安装程序与便携包均附带独立的 `.sha256` 校验文件，并与 Release 发布说明及校验清单一致。分发前请以对应版本的官方 Release 附件为准。
 
 PowerShell 校验示例：
 
 ```powershell
-Get-FileHash .\StreamVault-Setup-1.1.5.exe -Algorithm SHA256
+Get-FileHash .\StreamVault-Setup-1.1.6.exe -Algorithm SHA256
 # 或使用随 Release 提供的 .sha256 侧车文件
 ```
 
@@ -73,7 +72,7 @@ Get-FileHash .\StreamVault-Setup-1.1.5.exe -Algorithm SHA256
 
 **使用安装包**
 
-1. 从 Releases 下载 `StreamVault-Setup-1.1.5.exe` 并核对 SHA-256。
+1. 从 Releases 下载 `StreamVault-Setup-1.1.6.exe` 并核对 SHA-256。
 2. 运行安装程序，选择安装目录并完成安装；可从开始菜单或桌面快捷方式启动「星舷录播」。
 3. 首次打开后在「直播监控」粘贴直播间地址或直链，选择本机可写保存目录，然后添加监控。
 4. 需要云备份时进入「云归档」，输入自己的 OpenList 地址、管理员用户名与密码，选择存储后连接。无需手工复制 token。
@@ -133,7 +132,7 @@ Windows 下也可双击 `start.bat`。发布 ZIP 自带 `vendor/`，解压后即
 
 **已完成的真实动态验证**
 
-- 在隔离目录真实运行 Windows 安装器，不依赖系统 Python，使用包内 `pythonw.exe` 启动到原生 WebView2 窗口；验证 `/api/version` 返回 `1.1.5`、`GET /favicon.ico` 返回有效 ICO、Win32 `WM_GETICON` 取得新窗口图标、开始菜单快捷方式指向包内解释器，并验证正常卸载。
+- v1.1.5 发布时在隔离目录真实运行 Windows 安装器，不依赖系统 Python，使用包内 `pythonw.exe` 启动到原生 WebView2 窗口；验证 `/api/version` 返回 `1.1.5`、`GET /favicon.ico` 返回有效 ICO、Win32 `WM_GETICON` 取得新窗口图标、开始菜单快捷方式指向包内解释器，并验证正常卸载。
 - 纯随包依赖、`python -S tests\test_core.py` 离线核心回归、真实 Edge 渲染六视图、创建本地直播监控任务、真实 FFmpeg 直播封装录制、按 10 秒自动分片、暂停收尾、播放与下载原始片段、后台压制为 H.264/AAC MP4 并优先下载成品、ASS 生成与真实弹幕烧录、水印和时间戳位置、投稿失败／重试队列降级、重启后配置／任务／录像／暂停状态保持。
 - 云归档连接用户自己的 OpenList v4.2.9，实际登录取得 token 并浏览云目录、保存 DPAPI 凭据；通过界面断开后再次只用管理员用户名和密码建立新连接，刷新页面仍保持连接；后台对真实录像片段完成过上传，并验证连接／挂载状态、归档偏好保存、自动归档与队列操作。测试上传对象随后已从远端删除，队列历史已清理，本地录像保留。
 
@@ -145,7 +144,7 @@ Windows 下也可双击 `start.bat`。发布 ZIP 自带 `vendor/`，解压后即
 - 最终安装器未做商业代码签名；不同 Windows 版本的 SmartScreen、杀毒软件或企业策略可能影响安装体验。软件自身 CPU／内存占用取决于任务数、录制码率、转码参数和机器，并非承诺对任意环境都降低固定倍数。
 - 请只录制、下载、投稿和归档你有权保存的内容，并遵守目标平台条款与当地法律。本项目不绕过付费限制、访问控制或平台权限。
 
-功能验证矩阵与复现方法见 [验证记录](docs/VERIFICATION.md)，v1.1.5 图标、安装器、运行时与哈希详见 [v1.1.5 发布说明](docs/RELEASE-1.1.5.md)。
+功能验证矩阵与复现方法见 [验证记录](docs/VERIFICATION.md)。v1.1.6 的扫码轮询修复、Windows / NAS 同步发布详见 [v1.1.6 发布说明](docs/RELEASE-1.1.6.md)，最终 SHA-256 以 Release 的 `.sha256` 侧车文件为准；v1.1.5 图标、安装器、运行时与哈希见 [v1.1.5 发布说明](docs/RELEASE-1.1.5.md)。
 
 ### 性能与界面工程
 
@@ -203,20 +202,19 @@ python run.py --headless --port 8765  # 或直接 python run.py 启动桌面窗�
 
 **Windows or NAS — both are supported.** The [edition selector above](#先选你的版本--choose-your-edition) links directly to the Windows installer, the `linux/amd64` / `linux/arm64` NAS image, `compose.yaml`, the [fnOS deployment guide](docs/NAS-FNOS.md), and the downloadable **ARM64 fnOS desktop launcher fpk**. The fnOS ARM64 edition has been installed and exercised on a real device, not merely planned.
 
-> **fnOS / Linux NAS container edition (v1.1.5).** Run headless and sign in from a browser. The image bundles Python 3.13, FFmpeg, CJK fonts, and live-stream extractors, and is published for `linux/amd64` and `linux/arm64` as `ghcr.io/sadsaio/streamvault:nas-1.1.5`. Download [`compose.yaml`](compose.yaml), run `docker compose up -d`, and sign in with the fixed bootstrap credentials **username `admin`, password `admin123`** (a fresh install also records them in `/data/auth/initial_admin_password.txt`). Change the initial password to your own strong password immediately after signing in. See the **[fnOS deployment guide](docs/NAS-FNOS.md)** (Simplified Chinese) for HTTPS/cookie settings, persistent volumes, migration, and exact feature boundaries. On ARM64 fnOS, after starting the container you can optionally install the [desktop launcher fpk](https://github.com/sadsaio/StreamVault/releases/download/v1.1.5/StreamVault_1.1.5_arm.fpk) to add an app icon; it is an unsigned launcher only, while Docker owns start/stop and upgrades. The Windows installer and desktop performance notes below are unchanged.
+> **fnOS / Linux NAS container edition (v1.1.6).** Run headless and sign in from a browser. The image bundles Python 3.13, FFmpeg, CJK fonts, and live-stream extractors, and is published for `linux/amd64` and `linux/arm64` as `ghcr.io/sadsaio/streamvault:nas-1.1.6`. Download [`compose.yaml`](compose.yaml), run `docker compose up -d`, and sign in with the fixed bootstrap credentials **username `admin`, password `admin123`** (a fresh install also records them in `/data/auth/initial_admin_password.txt`). Change the initial password to your own strong password immediately after signing in. See the **[fnOS deployment guide](docs/NAS-FNOS.md)** (Simplified Chinese) for HTTPS/cookie settings, persistent volumes, migration, and exact feature boundaries. On ARM64 fnOS, after starting the container you can optionally install the [desktop launcher fpk](https://github.com/sadsaio/StreamVault/releases/download/v1.1.5/StreamVault_1.1.5_arm.fpk) to add an app icon; it is an unsigned launcher only, while Docker owns start/stop and upgrades. The Windows installer and desktop performance notes below are unchanged.
 
 **StreamVault** is a local-first live-stream recording and creative workbench available in **two first-class editions: a native Windows desktop application and an ARM64-verified fnOS / Linux NAS container edition**. It brings stream monitoring, automatic recording and segmentation, media management, FFmpeg processing, danmaku and subtitle workflows, Bilibili uploads, and optional cloud archiving into one product. On Windows the core workflow stays in a desktop window; on fnOS you sign in from a browser and let the service run headlessly around the clock. Both editions share the business API and data model while using platform-appropriate runtime and secure credential storage.
 
 The visual language is **Signal Ember**: warm paper, deep ink, signal orange, and deliberately square corners. A warm-paper canvas carries ivory working surfaces; ink anchors navigation and primary controls; signal orange is reserved for what is happening now. Local features work without a cloud account, and all front-end assets, fonts, and icons are available offline. Detailed annexes under [`docs/`](docs/) are currently written in Simplified Chinese; this README is fully bilingual.
 
-![StreamVault v1.1.5 workbench overview](docs/screenshots/dashboard.png)
+![StreamVault v1.1.6 workbench overview](docs/screenshots/dashboard.png)
 
-### What is new in v1.1.5
+### What is new in v1.1.6
 
-- **A new identity and a coherent icon system.** The new Signal Arc mark combines a warm-orange tile, an ink recording dot, and four concentric broadcast strokes. The application interface, native window, taskbar, Start menu, and browser icon now share it; action and navigation glyphs use the consistent Lucide line style.
-- **A real Windows installer.** `StreamVault-Setup-1.1.5.exe` embeds Python 3.13.5 and the complete runtime dependencies. Recipients do not need to install Python. Silent installation, native WebView2 startup, shortcuts, and uninstallation were exercised in an isolated directory.
-- **A stable functional core.** Recording, segmentation, transcoding, the upload queue, OpenList cloud archiving, configuration formats, and HTTP API behavior remain unchanged. The native title bar and Windows minimize, maximize, and close controls are untouched.
-
+- **Bilibili QR sign-in fixed.** `POST /api/bili/qr/poll` is now registered as a POST route, so browser polling no longer receives HTTP 405 and no longer stays on “network unstable, retrying…”. The Windows desktop edition and the NAS container share the same fix.
+- **One version across both editions.** The Windows installer, portable archive, and `linux/amd64` / `linux/arm64` images are all `1.1.6`; `/api/version`, `/api/health`, the in-page version label, and the image tags now agree.
+- **A stable core.** The v1.1.5 brand icons, flat interface, recording/transcoding/publishing/OpenList cloud archive, and installer mechanics are unchanged; the NAS image still bundles Python 3.13, FFmpeg, CJK fonts, and live-stream extractors.
 > [!NOTE]
 > The installer is compiled with the official Inno Setup compiler, but this build is **not commercially Authenticode-signed**. Windows SmartScreen may warn about an unknown publisher when you distribute it. Use the SHA-256 values in the Release to verify integrity; code signing is separate from application functionality.
 
@@ -226,15 +224,15 @@ Installers, portable archives, checksums, and release notes live in [GitHub Rele
 
 | Option | File | Intended for | Runtime |
 | --- | --- | --- | --- |
-| **Recommended · Windows installer** | `StreamVault-Setup-1.1.5.exe` | Most users who want desktop and Start menu shortcuts | Includes Python 3.13.5, application dependencies, and FFmpeg; no separate Python installation is needed |
-| **Portable archive** | `StreamVault-1.1.5.zip` | Users who prefer no installation or want to inspect the files | Requires **Python 3.13 x64** already installed; ships `vendor/`, FFmpeg, and other runtime dependencies |
+| **Recommended · Windows installer** | `StreamVault-Setup-1.1.6.exe` | Most users who want desktop and Start menu shortcuts | Includes Python 3.13.5, application dependencies, and FFmpeg; no separate Python installation is needed |
+| **Portable archive** | `StreamVault-1.1.6.zip` | Users who prefer no installation or want to inspect the files | Requires **Python 3.13 x64** already installed; ships `vendor/`, FFmpeg, and other runtime dependencies |
 
 Each release publishes separate `.sha256` sidecar files for the installer and portable archive, together with the checksums in the release notes. Always compare a download against the official assets for that exact version.
 
 Verify it in PowerShell:
 
 ```powershell
-Get-FileHash .\StreamVault-Setup-1.1.5.exe -Algorithm SHA256
+Get-FileHash .\StreamVault-Setup-1.1.6.exe -Algorithm SHA256
 # Or compare against the .sha256 sidecar shipped with the Release.
 ```
 
@@ -242,7 +240,7 @@ Get-FileHash .\StreamVault-Setup-1.1.5.exe -Algorithm SHA256
 
 **Using the installer**
 
-1. Download `StreamVault-Setup-1.1.5.exe` from Releases and verify its SHA-256.
+1. Download `StreamVault-Setup-1.1.6.exe` from Releases and verify its SHA-256.
 2. Run the installer, choose an installation directory, and finish setup. Launch **StreamVault** from the Start menu or desktop shortcut.
 3. On first launch, open **直播监控 / Stream Monitoring**, paste a livestream URL or direct media URL, choose a writable local folder, and add the monitor.
 4. For cloud backups, open **云归档 / Cloud Archive**, enter your OpenList base URL, administrator username, and password, then choose a storage mount and connect. There is no token to copy by hand.
@@ -302,7 +300,7 @@ See the [Cloud Archive guide](docs/CLOUD-ARCHIVE.md) for the complete workflow, 
 
 **Dynamically verified on real components**
 
-- The Windows installer was actually run in an isolated directory. Without relying on system Python, the bundled `pythonw.exe` opened a native WebView2 window. Verified `/api/version` returns `1.1.5`, `GET /favicon.ico` returns a valid ICO, Win32 `WM_GETICON` returns the new window icons, Start menu shortcuts point to the bundled interpreter, and the configured uninstaller completes.
+- For v1.1.5, the Windows installer was actually run in an isolated directory. Without relying on system Python, the bundled `pythonw.exe` opened a native WebView2 window. Verified `/api/version` returns `1.1.5`, `GET /favicon.ico` returns a valid ICO, Win32 `WM_GETICON` returns the new window icons, Start menu shortcuts point to the bundled interpreter, and the configured uninstaller completes.
 - Pure bundled-dependency startup, offline core regressions with `python -S tests\test_core.py`, real Edge rendering of six views, creation of a local live monitor, actual FFmpeg live mux recording, automatic ten-second segmentation, pause and finalization, playback and original-segment download, background H.264/AAC MP4 transcode with download preferring the finished file, ASS generation and real danmaku burn-in, watermark and timestamp placement, failed publishing and retry-queue degradation, and persistence of configuration, tasks, recordings, and paused state across restart.
 - Cloud Archive connected to the user's own OpenList v4.2.9: real login and token acquisition, cloud directory browsing, DPAPI credential persistence, disconnecting through the UI and reconnecting using only the administrator username and password, and a page refresh retaining the connection. The background queue uploaded a real recorded segment. Connection/mount state, saved archive preferences, auto-archive behavior, and queue operations were exercised. The test upload was removed from the remote storage afterwards, queue history was cleaned, and the local recording was retained.
 
@@ -314,7 +312,7 @@ See the [Cloud Archive guide](docs/CLOUD-ARCHIVE.md) for the complete workflow, 
 - The final installer has no commercial code signature. SmartScreen, antivirus products, or enterprise policy may affect installation on different Windows systems. CPU and memory usage depend on task count, stream bitrates, transcode settings, and hardware; no fixed reduction is promised for every machine.
 - Record, download, publish, or archive only content you have the right to save, and follow the target platform's terms and applicable law. This project does not bypass payment restrictions, access controls, or platform permissions.
 
-The feature verification matrix and reproduction notes are in the [verification record](docs/VERIFICATION.md). Icon, installer, runtime, and hash details for v1.1.5 are in the [v1.1.5 release notes](docs/RELEASE-1.1.5.md).
+The feature verification matrix and reproduction notes are in the [verification record](docs/VERIFICATION.md). The QR polling fix and synchronized Windows/NAS release for v1.1.6 are described in the [v1.1.6 release notes](docs/RELEASE-1.1.6.md), and the authoritative SHA-256 values are the `.sha256` sidecars attached to the Release; icon, installer, runtime, and hash details for v1.1.5 remain in the [v1.1.5 release notes](docs/RELEASE-1.1.5.md).
 
 ### Performance and interface engineering
 

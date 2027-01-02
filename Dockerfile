@@ -2,7 +2,7 @@
 # StreamVault NAS: headless Linux image for fnOS / Docker Compose.
 FROM python:3.13-slim-bookworm
 
-ARG STREAMVAULT_VERSION=1.1.5
+ARG STREAMVAULT_VERSION=1.1.6
 LABEL org.opencontainers.image.title="StreamVault NAS" \
       org.opencontainers.image.description="Self-hosted live recording, processing and OpenList archive workbench" \
       org.opencontainers.image.version="${STREAMVAULT_VERSION}" \

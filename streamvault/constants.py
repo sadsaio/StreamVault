@@ -1,7 +1,7 @@
 """Shared constants for the StreamVault recorder."""
 APP_NAME = "StreamVault"
 APP_NAME_CN = "星舷录播"
-VERSION = "1.1.0"
+VERSION = "1.1.6"
 API_VERSION = 1
 PLATFORMS = {
     "bilibili": {"label": "哔哩哔哩", "short": "B站", "color": "#fb7299", "hosts": ["live.bilibili.com", "bilibili.com"]},

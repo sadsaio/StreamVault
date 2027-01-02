@@ -10,9 +10,9 @@
 
 **从本版起，全新安装的初始管理员口令固定为 `admin123`，不随每次安装随机变化。** 初始口令是公开的，只适合在可信局域网内完成第一次登录；**首次登录后请立即打开「设置 → NAS 访问保护（管理员登录）」改成只有你知道的强密码（至少 12 个字符）**。修改后旧会话失效、初始凭据文件自动删除；之后重启或升级不会把已修改的密码重置。已有安装已经设置的管理员凭据同样不会被覆盖。
 
-StreamVault `1.1.5` 的 NAS 发行形态是一个**无桌面窗口的 Linux 容器**：浏览器访问暖纸色工作台，FFmpeg、Python、中文字体、streamget 与 yt-dlp 都在镜像内。它面向飞牛 fnOS（以及任何支持 Docker Compose 的 Linux NAS），不是把 Windows 安装包放进容器，也不需要 Wine、WebView2 或 Windows 许可证。
+StreamVault `1.1.6` 的 NAS 发行形态是一个**无桌面窗口的 Linux 容器**：浏览器访问暖纸色工作台，FFmpeg、Python、中文字体、streamget 与 yt-dlp 都在镜像内。它面向飞牛 fnOS（以及任何支持 Docker Compose 的 Linux NAS），不是把 Windows 安装包放进容器，也不需要 Wine、WebView2 或 Windows 许可证。
 
-- 镜像：`ghcr.io/sadsaio/streamvault:nas-1.1.5`（版本固定）；`ghcr.io/sadsaio/streamvault:nas-latest`（随 main 主干更新）。
+- 镜像：`ghcr.io/sadsaio/streamvault:nas-1.1.6`（版本固定）；`ghcr.io/sadsaio/streamvault:nas-latest`（随 main 主干更新）。
 - 架构：`linux/amd64`、`linux/arm64`，由 GitHub Actions 构建并发布到 GHCR。
 - 所有业务页面、API、录制与 OpenList 归档都留在同一个进程；容器只额外负责启动时降权、健康检查与重启。
 - 仓库内 [`compose.yaml`](../compose.yaml) 是推荐部署入口，不需要克隆整套源码，也不需要在本机构建。
@@ -142,7 +142,7 @@ docker compose restart streamvault               # 保留卷
 docker compose down                              # 停止并移除容器，不删除绑定目录
 ```
 
-升级到同系列新构建：先备份数据卷与录像索引，执行 `docker compose pull && docker compose up -d`。固定版本标签适合稳定运行；`nas-latest` 随 main 自动发布，升级前请阅读提交说明。版本 `1.1.5` Windows 桌面版和 NAS 版共用 API / 数据模型，但 Windows DPAPI 密文不能直接解密到 Linux，迁移时建议将既有数据放在单独目录，重新在 NAS 上录入 OpenList 凭据；不要把旧安装器或 `.exe` 挂进容器。
+升级到同系列新构建：先备份数据卷与录像索引，执行 `docker compose pull && docker compose up -d`。固定版本标签适合稳定运行；`nas-latest` 随 main 自动发布，升级前请阅读提交说明。版本 `1.1.6` Windows 桌面版和 NAS 版共用 API / 数据模型，但 Windows DPAPI 密文不能直接解密到 Linux，迁移时建议将既有数据放在单独目录，重新在 NAS 上录入 OpenList 凭据；不要把旧安装器或 `.exe` 挂进容器。
 
 ### 端口或权限排错
 

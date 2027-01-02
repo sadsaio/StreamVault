@@ -143,13 +143,15 @@ jobs:
           context: .
           push: true
           platforms: linux/amd64,linux/arm64
+          build-args: |
+            STREAMVAULT_VERSION=1.1.6
           tags: |
-            ghcr.io/sadsaio/streamvault:nas-1.1.5
+            ghcr.io/sadsaio/streamvault:nas-1.1.6
             ghcr.io/sadsaio/streamvault:nas-latest
           labels: |
             org.opencontainers.image.source=https://github.com/sadsaio/StreamVault
             org.opencontainers.image.url=https://github.com/sadsaio/StreamVault
-            org.opencontainers.image.version=1.1.5
+            org.opencontainers.image.version=1.1.6
             org.opencontainers.image.licenses=MIT
           cache-from: type=gha,scope=streamvault-nas
           cache-to: type=gha,scope=streamvault-nas,mode=max

@@ -62,7 +62,7 @@ def main():
         print("PASS", label, flush=True)
 
     health = obj("GET", "/api/health")
-    check(health["version"] == "1.1.5" and health["auth_required"] is True, "health public; authentication required")
+    check(health["version"] == "1.1.6" and health["auth_required"] is True, "health public; authentication required")
     code, headers, _ = call("GET", "/api/state", expected=(401,))
     check(headers.get("Cache-Control") == "no-store" and headers.get("X-Content-Type-Options") == "nosniff", "private API rejects anonymous access and forbids caching")
     _, headers, _ = call("GET", "/", expected=(303,))
