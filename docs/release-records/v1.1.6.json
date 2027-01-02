@@ -88,7 +88,7 @@
         "configDigest": "sha256:35b5c834e61cf51c262be7911a4cab826f6d9807fcb931c89eaaf995b228835e"
       }
     ],
-    "attestationManifestCount": 1,
+    "attestationManifestCount": 2,
     "verifiedFrom": [
       "GitHub Actions publish log",
       "Direct read-only registry API query for the index, tag headers and platform manifests"
@@ -184,7 +184,7 @@
       "runtimeSmoke": "Using the bundled Python from the extracted final portable ZIP: --version and --diagnose ran; headless service started; GET /api/health returned version 1.1.6; POST /api/bili/qr/poll returned HTTP 200 with a synthetic key; POST /api/feedback/report returned HTTP 200.",
       "localReport": "work/verify_release_116_report.json (local build evidence)."
     },
-    "localContainerTests": "CI job Python + encrypted vault + real container smoke succeeded, including the Linux/real-container run for the final code. The same job also built and published the multi-architecture image.",
+    "localContainerTests": "CI job Python + encrypted vault + real container smoke succeeded, including the Linux/real-container run for the final code. A separate CI publish job built and pushed the multi-architecture image; both jobs succeeded.",
     "releaseApi": "All nine uploaded assets were read back through the GitHub Release API. Name, byte size and SHA-256 digest matched the local final files; sidecars and the combined manifest match the payload hashes above."
   },
   "selfHostedNas": {
