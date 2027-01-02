@@ -176,9 +176,10 @@ class OpenListClient:
         self.session = requests.Session(); self.session.trust_env = False  # never send LAN credentials through a system proxy
         self._ensured: set[str] = set()
 
-    def _failure(self, message: str, code=None, http_status=None, auth=False) -> OpenListError:
+    def _failure(self, message: str, code=None, http_status=None, auth=False, transient=False) -> OpenListError:
         low = str(message).lower()
-        transient = http_status in (429, 500, 502, 503, 504) or (code is not None and int(code) >= 500)
+        # Network/upload paths already know the failure is retryable; HTTP/code hints can add it too.
+        transient = bool(transient) or http_status in (429, 500, 502, 503, 504) or (code is not None and int(code) >= 500)
         if any(x in low for x in ("timeout", "timed out", "connection", "temporarily", "too many", "rate limit", "busy")):
             transient = True
         return OpenListError(str(message)[:300] or "OpenList 请求失败", code=code, transient=transient and not auth, http_status=http_status)
@@ -191,7 +192,7 @@ class OpenListClient:
         try:
             r = self.session.request(method, self.base_url + path, json=payload, headers=headers, timeout=timeout or self.timeout)
         except requests.Timeout as exc:
-            raise self._failure("连接 OpenList 超时，请检查 NAS 与端口") from exc
+            raise self._failure("连接 OpenList 超时，请检查 NAS 与端口", transient=True) from exc
         except requests.RequestException as exc:
             raise self._failure(f"无法连接 OpenList：{type(exc).__name__}", transient=True) from exc
         try: body = r.json()

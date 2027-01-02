@@ -1,7 +1,7 @@
 name: streamvault
 services:
   streamvault:
-    image: ghcr.io/sadsaio/streamvault:nas-1.1.6
+    image: ghcr.io/sadsaio/streamvault:nas-1.1.7
     container_name: streamvault
     restart: unless-stopped
     stop_grace_period: 30s

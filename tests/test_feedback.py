@@ -16,7 +16,7 @@ from streamvault.api import Api
 
 def sample_diag():
     return {
-        "version": "1.1.6",
+        "version": "1.1.7",
         "os": "Windows-11-10.0.26100-SP0",
         "python": "3.13.1",
         "ffmpeg_version": "ffmpeg version 7.1 Copyright (c) 2000-2025",
@@ -67,7 +67,7 @@ class FeedbackRedactionTests(unittest.TestCase):
         self.assertEqual(meta["included_error_count"], 1)
         self.assertGreaterEqual(meta["log_count"], 9)  # error plus 4 context entries either side
         self.assertEqual(meta["category_label"], "录制 / 开播检测")
-        self.assertEqual(meta["version"], "1.1.6")
+        self.assertEqual(meta["version"], "1.1.7")
 
     def test_paths_with_spaces_are_fully_redacted(self):
         text = fb._safe_text("failed: C:\\Users\\Alice\\My Videos\\streamer name clip.mp4: Permission denied")

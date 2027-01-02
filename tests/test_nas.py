@@ -137,5 +137,54 @@ class RouteRegistrationTests(unittest.TestCase):
         self.assertEqual(seen["key"], "synthetic-key")
 
 
+class OpenListFailureTests(unittest.TestCase):
+    """Regression: connection failures must surface as OpenListError, not TypeError.
+
+    The UI showed `OpenListClient._failure() got an unexpected keyword argument
+    'transient'` whenever the OpenList address was unreachable. The real cause
+    (usually localhost instead of the NAS address) was hidden because the error
+    conversion helper did not accept the retryable flag its callers passed.
+    """
+
+    def _client(self):
+        return openlist.OpenListClient("http://127.0.0.1:1", username="synthetic-admin", password="synthetic-password", timeout=0.2)
+
+    def test_connection_error_wrapped_as_transient_openlisterror(self):
+        from unittest import mock
+        client = self._client()
+        failure = openlist.requests.ConnectionError("synthetic connection refused")
+        with mock.patch.object(client.session, "request", side_effect=failure):
+            with self.assertRaises(openlist.OpenListError) as caught:
+                client.public_settings()
+        exc = caught.exception
+        self.assertIn("无法连接 OpenList", str(exc))
+        self.assertIn("ConnectionError", str(exc))
+        self.assertTrue(exc.transient)
+        self.assertIs(exc.__cause__, failure)
+
+    def test_timeout_is_transient_openlisterror(self):
+        from unittest import mock
+        client = self._client()
+        with mock.patch.object(client.session, "request", side_effect=openlist.requests.Timeout("synthetic timeout")):
+            with self.assertRaises(openlist.OpenListError) as caught:
+                client.public_settings()
+        self.assertIn("连接 OpenList 超时", str(caught.exception))
+        self.assertTrue(caught.exception.transient)
+
+    def test_upload_connection_error_uses_upload_message(self):
+        from unittest import mock
+        client = self._client()
+        client.token = "synthetic-memory-only-token"
+        with tempfile.TemporaryDirectory() as tmp:
+            upload = Path(tmp) / "synthetic.bin"
+            upload.write_bytes(b"synthetic upload payload")
+            with mock.patch.object(client.session, "put", side_effect=openlist.requests.ConnectionError("synthetic reset")):
+                with self.assertRaises(openlist.OpenListError) as caught:
+                    client.put_file(upload, "/synthetic/upload.bin")
+        self.assertIn("上传连接中断", str(caught.exception))
+        self.assertIn("ConnectionError", str(caught.exception))
+        self.assertTrue(caught.exception.transient)
+
+
 if __name__ == "__main__":
     unittest.main()
