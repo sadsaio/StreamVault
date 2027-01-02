@@ -119,17 +119,17 @@ NAS 版保留与 Windows 版相同的浏览器工作台、暖纸 / 墨色 / 信�
 
 OpenList 的管理员密码在 Linux 上使用 AES-256-GCM 加密后落盘，密钥文件与密文分开存放并限制为当前 UID 可读（目录/密钥 `0600`）。这避免 `/data` 备份里出现明文密码，但**不是硬件保险箱**：拥有整个数据卷与本机 root 权限的人仍可读取密钥，请限制 fnOS 共享权限并保护备份。接口仍只把凭据发往您填写的 OpenList 地址。
 
-### 飞牛桌面入口（ARM64 可选安装壳）
+### 飞牛桌面入口（ARM64 / x86_64 可选安装壳）
 
-只拉取 Docker 镜像不会自动在飞牛桌面创建图标。本项目为本版另行提供一个**未签名的 ARM64 fpk 桌面入口**：`StreamVault_1.1.5_arm.fpk`，可从 [v1.1.5 Release](https://github.com/sadsaio/StreamVault/releases/tag/v1.1.5) 下载，SHA-256 见同目录侧车文件及 Release 说明。
+只拉取 Docker 镜像不会自动在飞牛桌面创建图标。桌面入口 fpk 是**未签名的轻量安装壳**，由飞牛应用中心管理应用注册与图标，本身不包含业务后端，也不决定容器镜像版本。可从 [v1.1.6 Release](https://github.com/sadsaio/StreamVault/releases/tag/v1.1.6) 取得与当前容器版同号的新构建 `StreamVault_1.1.6_x86.fpk`，AMD64／x86_64 飞牛设备可按下方步骤手动安装；ARM64 设备继续使用已在真实飞牛设备验证过入口、图标与打开登录页的 [v1.1.5 ARM64 fpk](https://github.com/sadsaio/StreamVault/releases/download/v1.1.5/StreamVault_1.1.5_arm.fpk)。两个入口都只打开本机 Docker 容器提供的 `http://127.0.0.1:8765/`，安装 ARM64 的 1.1.5 图标壳不会把容器降级，实际功能版本始终以 `docker inspect` 的镜像 digest 和 `/api/version` 为准。每个 fpk 的 SHA-256 见 Release 同目录的 `.sha256` 侧车文件及发布说明。
 
 1. 先用本指南第 1–3 节把 Docker 服务启动好，确认 `http://NAS_ADDRESS:8765/api/health` 返回 `ok: true`。
 2. 在 fnOS 应用中心选择手动安装本地 fpk。该包是本地构建、**没有商店签名**；如果系统提示“签名缺失/未验证”，这是实际状态，仅在核对哈希且你信任该来源时继续。这里没有绕过或伪造飞牛签名。
 3. 桌面会出现带 StreamVault 原始品牌图标的「星舷录播」。点击后由飞牛打开本机 `http://127.0.0.1:8765/`，进入 NAS 管理员登录页。若图标没有立即出现，刷新桌面或重新登录；也可在应用中心查看 `streamvault` 的安装项。
 
-**边界要讲清楚**：fpk 只负责应用注册、桌面图标和打开 URL，供 fnOS 保持一个 `sv-launcher` 状态进程；**实际录制后端、数据与升级都由 Docker 容器 `streamvault` 管理，不是 fpk 内又打包了一套 Python 服务**。因此启停/卸载这个桌面入口不等于启停/删除容器或数据；请在 fnOS Docker 中操作 `streamvault`。容器创建策略若为 `--restart unless-stopped` 或 `always`，NAS 重启后由 Docker 自动拉起，不依赖打开桌面图标。`amd64` 设备请使用 Compose/容器入口；本版未发布对应的 x86 fpk。
+**边界要讲清楚**：fpk 只负责应用注册、桌面图标和打开 URL，供 fnOS 保持一个 `sv-launcher` 状态进程；**实际录制后端、数据与升级都由 Docker 容器 `streamvault` 管理，不是 fpk 内又打包了一套 Python 服务**。因此启停/卸载这个桌面入口不等于启停/删除容器或数据；请在 fnOS Docker 中操作 `streamvault`。容器创建策略若为 `--restart unless-stopped` 或 `always`，NAS 重启后由 Docker 自动拉起，不依赖打开桌面图标。
 
-这次维护者在自己的 ARM64 飞牛设备上用该 fpk 完成真实安装：应用中心安装进度 100%、桌面列表出现「星舷录播」且图标资源与包内 256px 品牌图一致，点击可打开带 NAS 专属登录页的真实 `8765` 服务；同时容器为 `running (healthy)`、重启策略 `always`、`/data` 与 `/recordings` 绑定到宿主机持久目录。
+已验证范围要分开说：维护者在自己的 ARM64 飞牛设备上用 1.1.5 ARM64 入口 fpk 完成真实安装：应用中心安装进度 100%、桌面列表出现「星舷录播」且图标资源与包内 256px 品牌图一致，点击可打开带 NAS 专属登录页的真实 `8765` 服务；同时容器为 `running (healthy)`、重启策略 `always`、`/data` 与 `/recordings` 绑定到宿主机持久目录。**1.1.6 x86 fpk 只在本地 Linux 兼容模拟器中完成了 install/config/start/stop 钩子与启动器验证，不是 x86 飞牛真机实测**；它与 ARM64 入口共用同一套未签名应用注册、图标资源和 URL 打开机制，权限配置保持 `run-as=package`、用户／组 `streamvault`，没有新增 `data-share` 或额外目录权限。1.1.6 ARM64 容器镜像在真实 ARM64 飞牛设备上的运行验收见 Release 发布记录。
 
 ## 5. 运维与升级
 
@@ -151,6 +151,12 @@ docker compose down                              # 停止并移除容器，不�
 - 大量历史数据导致首次启动较久：入口会递归给 `/data` 修正属主，可能随 SQLite、日志与缓存体量变慢；录像目录只处理根属主，不遍历全部录像。
 - 登录页循环或 Cookie 不保存：先确认使用 `http://NAS_ADDRESS:8765` 且 `STREAMVAULT_COOKIE_SECURE=0`；只有配置 HTTPS 后启用 Secure。不要把含特殊字符的密码粘贴到 shell 变量。
 - 云归档凭据加密异常或密钥丢失：停止容器，保留 `/data` 整卷备份再调查，不要删除 `openlist_secret.*` 后继续写入。
+
+### 常见问题：fnOS 显示“暂无授权记录”／可访问文件列表为空，是否意味着不能写盘或不能录制？
+
+**不代表不能写盘，也不等于不能录制。** 2027-01-02 在自有 fnOS 的 v1.1.6 新版容器上检查：`streamvault` 服务以 `uid=1000(streamvault)` 运行，`/data` 与 `/recordings` 是 btrfs `rw`、带 trim/ACL 的 bind mount，并非只读或权限不足；以同一 UID 在 `/recordings` 实际执行写入、读回、删除探针全部成功，`/data/streamvault.db` 的 mtime 持续推进。同一 NAS 上，作为对照的原生 `bililive-go 0.8.2` 对 fnOS 的 `authorization-paths?appName=` 查询同样返回空，但仍可正常写自己的应用数据目录；说明“可访问文件／授权记录为空”是 fnOS 侧记录或展示状态，不能单独用来判定 Docker 绑定卷的读写权限，也不是本应用走 ACL 授权门控的证明。
+
+**验证边界**：已实测的是容器健康运行、服务 UID 与挂载属性、`/recordings` 文件写入／读回／删除以及 SQLite 数据文件持续写入这条存储链路。当时测试库内 `tasks=1` 但直播源离线、`recordings=0`，因此**还没有完成真实直播流自动启动录制并把录像文件落盘的端到端实测**；不要把写盘探针等同于实流录像已通过。若界面仍提示无法保存，请按本节上方条目检查 `/data`、`/recordings` 的实际挂载和属主、磁盘余量，并查看容器日志中的具体写入错误，而不是仅凭“无授权记录”下结论。本次发布没有为了这个提示新增 `data-share` 或改变权限配置，以免引入未经真机验证的安装目录副作用。
 
 ## 6. 可信度与复现验证
 
