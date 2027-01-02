@@ -10,9 +10,9 @@
 
 **从本版起，全新安装的初始管理员口令固定为 `admin123`，不随每次安装随机变化。** 初始口令是公开的，只适合在可信局域网内完成第一次登录；**首次登录后请立即打开「设置 → NAS 访问保护（管理员登录）」改成只有你知道的强密码（至少 12 个字符）**。修改后旧会话失效、初始凭据文件自动删除；之后重启或升级不会把已修改的密码重置。已有安装已经设置的管理员凭据同样不会被覆盖。
 
-StreamVault `1.1.6` 的 NAS 发行形态是一个**无桌面窗口的 Linux 容器**：浏览器访问暖纸色工作台，FFmpeg、Python、中文字体、streamget 与 yt-dlp 都在镜像内。它面向飞牛 fnOS（以及任何支持 Docker Compose 的 Linux NAS），不是把 Windows 安装包放进容器，也不需要 Wine、WebView2 或 Windows 许可证。
+StreamVault `1.1.7` 的 NAS 发行形态是一个**无桌面窗口的 Linux 容器**：浏览器访问暖纸色工作台，FFmpeg、Python、中文字体、streamget 与 yt-dlp 都在镜像内。它面向飞牛 fnOS（以及任何支持 Docker Compose 的 Linux NAS），不是把 Windows 安装包放进容器，也不需要 Wine、WebView2 或 Windows 许可证。
 
-- 镜像：`ghcr.io/sadsaio/streamvault:nas-1.1.6`（版本固定）；`ghcr.io/sadsaio/streamvault:nas-latest`（随 main 主干更新）。
+- 镜像：`ghcr.io/sadsaio/streamvault:nas-1.1.7`（版本固定）；`ghcr.io/sadsaio/streamvault:nas-latest`（随 main 主干更新）。
 - 架构：`linux/amd64`、`linux/arm64`，由 GitHub Actions 构建并发布到 GHCR。
 - 所有业务页面、API、录制与 OpenList 归档都留在同一个进程；容器只额外负责启动时降权、健康检查与重启。
 - 仓库内 [`compose.yaml`](../compose.yaml) 是推荐部署入口，不需要克隆整套源码，也不需要在本机构建。
@@ -121,12 +121,12 @@ OpenList 的管理员密码在 Linux 上使用 AES-256-GCM 加密后落盘，密
 
 ### 飞牛桌面入口（ARM64 / x86_64 可选安装壳）
 
-只拉取 Docker 镜像不会自动在飞牛桌面创建图标。桌面入口 fpk 是**未签名的轻量安装壳**，由飞牛应用中心管理应用注册与图标，本身不包含业务后端；它的 manifest 记录入口的软件版本，但不决定容器镜像版本。可从 [v1.1.6 Release](https://github.com/sadsaio/StreamVault/releases/tag/v1.1.6) 取得两份同号入口包：
+只拉取 Docker 镜像不会自动在飞牛桌面创建图标。桌面入口 fpk 是**未签名的轻量安装壳**，由飞牛应用中心管理应用注册与图标，本身不包含业务后端；它的 manifest 记录入口的软件版本，但不决定容器镜像版本。可从 [v1.1.7 Release](https://github.com/sadsaio/StreamVault/releases/tag/v1.1.7) 取得两份同号入口包：
 
-- `StreamVault_1.1.6_arm.fpk`（363,325 字节，SHA-256 `ea9eae8a9dc910bbf235679366de4a85b278ef9019de43a4743b1049297e56c9`）：ARM64，`manifest` 的 `version` / `fpk_version` 均为 `1.1.6`、`platform=arm`、`source=thirdparty`。它由曾在真机验证过图标与打开登录页的 1.1.5 入口模板更新版本元数据后重打包，仍只是入口壳，不包含业务后端。2027-01-02 在维护者自有 ARM64 fnOS 上，应用中心从已安装的 1.1.5 入口直接升级该包成功：系统如实提示 `signature_missing`（未做商店签名，本地核对指纹后由维护者确认继续），任务进度到 100%，安装信息返回 `version=1.1.6`、`status=running`，应用中心显示 1.1.6。
-- `StreamVault_1.1.6_x86.fpk`（363,336 字节，SHA-256 `791a60685875bf085f50ab01c8e002ea51b953f1fadeb47b262685070707b84a`）：x86_64／AMD64，仅在本地 Linux 兼容模拟器验证 install/config/start/stop 钩子与启动器，**不是 x86 飞牛真机实测**。
+- `StreamVault_1.1.7_arm.fpk`（363,326 字节，SHA-256 `ea35b05df5654daa73977bdec670ef4843fa3621d2df2001a829514ace899f65`）：ARM64，`manifest` 的 `version` / `fpk_version` 均为 `1.1.7`、`platform=arm`、`source=thirdparty`。它沿用已验证的 1.1.6 ARM64 入口模板、更新版本元数据后重打包，仍只是入口壳，不包含业务后端。2027-01-02 在维护者自有 ARM64 fnOS 上，应用中心从已安装的 1.1.6 入口直接升级该包成功：系统提示 `signature_missing`（未做商店签名，本地核对指纹后由维护者确认继续），任务进度到 100%，安装信息返回 `version=1.1.7`、`status=running`，应用中心显示 1.1.7。**这只是入口升级**；同机后端容器另行升级与验收见下文。
+- `StreamVault_1.1.7_x86.fpk`（363,334 字节，SHA-256 `42c64dc816eb3a4ed0fbae9b71c2028556bd0a56c8c9758b51176012afd3bc09`）：x86_64／AMD64，仅在本地 Linux 兼容模拟器验证 install/config/start/stop 钩子与启动器，**不是 x86 飞牛真机实测**。
 
-本 Release 还保留 `StreamVault_1.1.5_arm.fpk` 作为历史入口壳的逐字节兼容副本，方便仍引用旧文件的用户；新装或升级应优先用上面的 1.1.6 ARM64 包。所有这些入口都打开本机 Docker 容器提供的 `http://127.0.0.1:8765/`，不会替代或升级后端。应用中心显示 1.1.6 只证明入口包元数据已更新；实际功能版本始终以 `docker inspect` 的镜像 digest 和 `/api/health`（或 `/api/version`）为准。每个 fpk 的 SHA-256 见 Release 的 `.sha256` 侧车、发布说明及发布记录。
+本 Release 还保留 `StreamVault_1.1.5_arm.fpk` 作为历史入口壳的逐字节兼容副本，方便仍引用旧文件的用户；新装或升级应优先用上面的 1.1.7 ARM64 包。v1.1.6 的 fpk 只保留在 v1.1.6 Release 历史记录，不移动、不改写。所有这些入口都打开本机 Docker 容器提供的 `http://127.0.0.1:8765/`，不会替代或升级后端。应用中心显示 1.1.7 只证明入口包元数据已更新；实际功能版本始终以 `docker inspect` 的镜像 digest 和 `/api/health`（或 `/api/version`）为准。每个 fpk 的 SHA-256 见 Release 的 `.sha256` 侧车、发布说明及发布记录。
 
 1. 先用本指南第 1–3 节把 Docker 服务启动好，确认 `http://NAS_ADDRESS:8765/api/health` 返回 `ok: true`。
 2. 在 fnOS 应用中心选择手动安装本地 fpk。该包是本地构建、**没有商店签名**；如果系统提示“签名缺失/未验证”，这是实际状态，仅在核对哈希且你信任该来源时继续。这里没有绕过或伪造飞牛签名。
@@ -135,6 +135,8 @@ OpenList 的管理员密码在 Linux 上使用 AES-256-GCM 加密后落盘，密
 **边界要讲清楚**：fpk 只负责应用注册、桌面图标和打开 URL，供 fnOS 保持一个 `sv-launcher` 状态进程；**实际录制后端、数据与升级都由 Docker 容器 `streamvault` 管理，不是 fpk 内又打包了一套 Python 服务**。因此启停/卸载这个桌面入口不等于启停/删除容器或数据；请在 fnOS Docker 中操作 `streamvault`。容器创建策略若为 `--restart unless-stopped` 或 `always`，NAS 重启后由 Docker 自动拉起，不依赖打开桌面图标。
 
 已验证范围要分开说：维护者在自己的 ARM64 飞牛设备上用 1.1.5 ARM64 入口 fpk 完成真实安装：应用中心安装进度 100%、桌面列表出现「星舷录播」且图标资源与包内 256px 品牌图一致，点击可打开带 NAS 专属登录页的真实 `8765` 服务；同时容器为 `running (healthy)`、重启策略 `always`、`/data` 与 `/recordings` 绑定到宿主机持久目录。**1.1.6 x86 fpk 只在本地 Linux 兼容模拟器中完成了 install/config/start/stop 钩子与启动器验证，不是 x86 飞牛真机实测**；它与 ARM64 入口共用同一套未签名应用注册、图标资源和 URL 打开机制，权限配置保持 `run-as=package`、用户／组 `streamvault`，没有新增 `data-share` 或额外目录权限。**1.1.6 ARM64 fpk 已在维护者自有 ARM64 fnOS 应用中心完成真实增量升级**：从 1.1.5 入口升级为 `version=1.1.6`、`running`，验证的是入口壳的签名提示、指纹确认、应用注册/元数据更新与运行状态；它不是后端功能实测。1.1.6 ARM64 容器镜像在同一台真实 ARM64 飞牛设备上的独立运行验收（最终镜像 digest、健康、UI 标记、绑定卷）见 Release 发布记录。
+
+**v1.1.7 真机验收（2027-01-02）**：维护者在同一台自有 ARM64 fnOS 上完成两层独立升级。① 原生应用中心入口：从 1.1.6 升级 `StreamVault_1.1.7_arm.fpk` 成功，安装任务 `progress=100`，安装信息为 `version=1.1.7`、`status=running`（`docker=false` 的原生入口壳）；它仍只验证入口注册、签名确认、元数据刷新和运行状态。② Docker 后端：经解析到已核验 OCI 索引 digest 的镜像源拉取 `nas-1.1.7`，新镜像 ID `sha256:88a0825ed7a04bfe492e1210618cee9f28e0129ce858386eae175c55abfc6b9c`，保留原 `/data`、`/recordings`、环境变量、端口与 `always` 重启策略重建容器；新容器 `running` 且 Docker health `healthy`，`/api/health` 返回 `version=1.1.7`、`ok=true`，登录页面主脚本 HTTP 200。旧 1.1.6 镜像保留可回滚。本次发布未把 x86_64 fpk 变成真机验证，也未在 1.1.7 上重新长时间实流录制，不能把健康与回归测试外推为全链路实测。
 
 ## 5. 运维与升级
 
@@ -147,7 +149,9 @@ docker compose restart streamvault               # 保留卷
 docker compose down                              # 停止并移除容器，不删除绑定目录
 ```
 
-升级到同系列新构建：先备份数据卷与录像索引，执行 `docker compose pull && docker compose up -d`。固定版本标签适合稳定运行；`nas-latest` 随 main 自动发布，升级前请阅读提交说明。**v1.1.6 曾以同一版本号重打以纳入悬浮一键反馈**：`nas-1.1.6` / `nas-latest` 的最终 OCI index digest 为 `sha256:1493e7183ca754f03a56c1268f8875be5abd343dc4d2ad474210e9a0f005e237`。若本机运行的是首轮 1.1.6（本地 image ID `sha256:dbb9c9f03629f797950203264aeeedfe0761608cea177bae41c1c6ab08ebcbe1`），仅 `docker compose restart` 不会换镜像；请重新 `pull`，确认新镜像 ID 为 `sha256:35b5c834e61cf51c262be7911a4cab826f6d9807fcb931c89eaaf995b228835e` 后用新镜像重建容器，并保留原有数据卷。版本 `1.1.6` Windows 桌面版和 NAS 版共用 API / 数据模型，但 Windows DPAPI 密文不能直接解密到 Linux，迁移时建议将既有数据放在单独目录，重新在 NAS 上录入 OpenList 凭据；不要把旧安装器或 `.exe` 挂进容器。
+**升级到 v1.1.7（2027-01-02）**：先备份数据卷与录像索引，再执行 `docker compose pull && docker compose up -d`。`nas-1.1.7` 与 `nas-latest` 的最终 OCI index digest 为 `sha256:e03cab396dcf806a474e2f063e3be1cea2dd2c05560f66b96c8bfa47fa2f1e9e`；amd64 config digest `sha256:57be61cb89c62605aa630ed7fe409336d5f3a8dd335133d715dd32bce80e44d8`，arm64 config digest `sha256:88a0825ed7a04bfe492e1210618cee9f28e0129ce858386eae175c55abfc6b9c`。维护者自有 ARM64 fnOS 上，直接从官方 `ghcr.io` 拉取曾返回 `errno 52428822`；改用 `ghcr.nju.edu.cn/sadsaio/streamvault:nas-1.1.7`（解析出同一 e03cab… 索引 digest）后拉取成功，Docker 镜像 ID 为 `sha256:88a0825e…`。随后停止并移除旧容器、以新镜像重建同名 `streamvault` 容器并保留原绑定，新容器 running/healthy，`/api/health` 显示 `1.1.7`。仅 `restart` 不会换镜像；请核对 OCI digest 或本机镜像 ID 后再重建。
+
+**v1.1.6 的历史记录**：先备份数据卷与录像索引，执行 `docker compose pull && docker compose up -d`。固定版本标签适合稳定运行；`nas-latest` 随 main 自动发布，升级前请阅读提交说明。**v1.1.6 曾以同一版本号重打以纳入悬浮一键反馈**：`nas-1.1.6` / `nas-latest` 的最终 OCI index digest 为 `sha256:1493e7183ca754f03a56c1268f8875be5abd343dc4d2ad474210e9a0f005e237`。若本机运行的是首轮 1.1.6（本地 image ID `sha256:dbb9c9f03629f797950203264aeeedfe0761608cea177bae41c1c6ab08ebcbe1`），仅 `docker compose restart` 不会换镜像；请重新 `pull`，确认新镜像 ID 为 `sha256:35b5c834e61cf51c262be7911a4cab826f6d9807fcb931c89eaaf995b228835e` 后用新镜像重建容器，并保留原有数据卷。版本 `1.1.6` Windows 桌面版和 NAS 版共用 API / 数据模型，但 Windows DPAPI 密文不能直接解密到 Linux，迁移时建议将既有数据放在单独目录，重新在 NAS 上录入 OpenList 凭据；不要把旧安装器或 `.exe` 挂进容器。
 
 ### 端口或权限排错
 
@@ -156,6 +160,7 @@ docker compose down                              # 停止并移除容器，不�
 - 大量历史数据导致首次启动较久：入口会递归给 `/data` 修正属主，可能随 SQLite、日志与缓存体量变慢；录像目录只处理根属主，不遍历全部录像。
 - 登录页循环或 Cookie 不保存：先确认使用 `http://NAS_ADDRESS:8765` 且 `STREAMVAULT_COOKIE_SECURE=0`；只有配置 HTTPS 后启用 Secure。不要把含特殊字符的密码粘贴到 shell 变量。
 - 云归档凭据加密异常或密钥丢失：停止容器，保留 `/data` 整卷备份再调查，不要删除 `openlist_secret.*` 后继续写入。
+- OpenList 表单连接报错：容器里的 `127.0.0.1:5244` 指容器自己，不是 NAS 主机。请把 OpenList 地址改成 NAS 可访问的局域网地址（例如 `http://NAS_IP:5244`，`NAS_IP` 换成实际地址），并确认 OpenList 监听地址允许 NAS 访问。v1.1.7 修复了连接失败被 `TypeError` 掩盖的回归：真正不可达时会明确提示连接失败/超时，而不是误报 OpenList 账号或网盘权限错误。
 
 ### 常见问题：fnOS 显示“暂无授权记录”／可访问文件列表为空，是否意味着不能写盘或不能录制？
 

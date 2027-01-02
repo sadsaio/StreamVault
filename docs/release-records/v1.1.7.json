@@ -1,0 +1,507 @@
+{
+  "schemaVersion": 1,
+  "product": "StreamVault",
+  "version": "1.1.7",
+  "releaseDate": "2027-01-02",
+  "releasePolicy": "v1.1.7 是新补丁发布：Windows 便携/安装包、nas-1.1.7/nas-latest 多架构镜像、fnOS x86_64 与 ARM64 入口壳统一版本；v1.1.6 及更早固定镜像标签和 Release 资产不移动。",
+  "source": {
+    "repository": "https://github.com/sadsaio/StreamVault",
+    "releaseCommit": "bc2598f8cf38f01ee095193aa8687af8ccf31ba7",
+    "commitTimestamp": "2027-01-02T14:12:46+08:00",
+    "commitSubject": "Fix OpenList connection error wrapping and release v1.1.7",
+    "previousRelease": "v1.1.6",
+    "previousReleaseCommit": "93903653f47462047bea1f868b6a4e886d78d083",
+    "releaseNotes": "docs/RELEASE-1.1.7.md",
+    "releaseNotesSha256": "47288268509f85d7ddc6874e2b7b24e48060ba94176db88f9e4c53a1d659fbb6"
+  },
+  "changesHighlight": [
+    {
+      "area": "OpenList",
+      "change": "OpenListClient._failure() 显式接收 transient/auth 等参数并返回 OpenListError；连接/超时/上传中断不再被 TypeError 掩盖，保留原异常链。",
+      "fixedSymptom": "TypeError: OpenListClient._failure() got an unexpected keyword argument 'transient'"
+    },
+    {
+      "area": "OpenList",
+      "change": "HTTP 429/500/502/503/504 与业务码 >=500 归类为可重试；连接被拒绝显示真实 ConnectionError，超时提示检查 NAS 与端口，上传中断显示专门提示。"
+    },
+    {
+      "area": "Tests",
+      "change": "tests/test_nas.py 新增连接拒绝、超时、上传连接中断三项回归；总离线单测 Ran 25 tests, OK (skipped=1)。"
+    },
+    {
+      "area": "版本统一",
+      "change": "Python 版本、Web 角标、Dockerfile/compose/烟测、Windows 包、fnOS ARM/x86 入口 manifest、GHCR nas-1.1.7/nas-latest 与 OCI version label 同为 1.1.7。"
+    }
+  ],
+  "release": {
+    "id": 507314661,
+    "tagName": "v1.1.7",
+    "tagTargetCommit": "bc2598f8cf38f01ee095193aa8687af8ccf31ba7",
+    "title": "StreamVault v1.1.7 · OpenList 修复与全平台统一更新",
+    "targetCommitish": "bc2598f8cf38f01ee095193aa8687af8ccf31ba7",
+    "url": "https://github.com/sadsaio/StreamVault/releases/tag/v1.1.7",
+    "draft": false,
+    "prerelease": false,
+    "createdAt": "2027-01-02T06:12:46Z",
+    "publishedAt": "2027-01-02T06:26:58Z",
+    "isLatestExpected": true,
+    "assetsCount": 11,
+    "body": {
+      "sourceFile": "docs/RELEASE-1.1.7.md",
+      "preparedReleaseBody": "work/release_body_v117.md",
+      "preparedBytes": 14926,
+      "preparedSha256": "0ca1a49067a6b46c4f3e1de541b5ae0960ea19c8d326740c1c27eae8220f5014",
+      "githubReadbackSha256": "2a5d074811e4c13435dcf3e32762623b902751fed0b13a1d540c8e3840f76769",
+      "matchesIgnoringTrailingNewlines": true,
+      "githubAppendsTrailingLf": true,
+      "releaseBodyAddsDirectAssetLinks": true
+    },
+    "assetVerification": {
+      "method": "GitHub Release API每项返回state=uploaded、字节数与sha256 digest；与本地11个文件独立Get-FileHash逐项一致",
+      "allMatched": true,
+      "checkedCount": 11
+    }
+  },
+  "ci": {
+    "workflow": "NAS container · amd64 + arm64",
+    "runId": 53258784170,
+    "runUrl": "https://github.com/sadsaio/StreamVault/actions/runs/53258784170",
+    "headSha": "bc2598f8cf38f01ee095193aa8687af8ccf31ba7",
+    "headBranch": "main",
+    "event": "push",
+    "status": "completed",
+    "conclusion": "success",
+    "createdAt": "2027-01-02T06:14:23Z",
+    "completedAt": "2027-01-02T06:19:51Z",
+    "jobs": [
+      {
+        "name": "Python + encrypted vault + real container smoke",
+        "databaseId": 164932770246,
+        "startedAt": "2027-01-02T06:14:26Z",
+        "completedAt": "2027-01-02T06:15:31Z",
+        "conclusion": "success"
+      },
+      {
+        "name": "Publish verified multi-architecture GHCR image",
+        "databaseId": 164933137480,
+        "startedAt": "2027-01-02T06:15:34Z",
+        "completedAt": "2027-01-02T06:19:51Z",
+        "conclusion": "success"
+      }
+    ]
+  },
+  "container": {
+    "repository": "ghcr.io/sadsaio/streamvault",
+    "tags": [
+      "nas-1.1.7",
+      "nas-latest"
+    ],
+    "tagDigestsEqual": true,
+    "ociIndexDigest": "e03cab396dcf806a474e2f063e3be1cea2dd2c05560f66b96c8bfa47fa2f1e9e",
+    "platforms": [
+      {
+        "platform": "linux/amd64",
+        "manifestDigest": "3009ae0923ded0489eaddcd47237278f835ff41bed4b79a7c1d57df02836df95",
+        "configDigest": "57be61cb89c62605aa630ed7fe409336d5f3a8dd335133d715dd32bce80e44d8"
+      },
+      {
+        "platform": "linux/arm64",
+        "manifestDigest": "d113434287eee45515ce9a7906ce8293daedbea7273cfc6dc290839fe3dbbb22",
+        "configDigest": "88a0825ed7a04bfe492e1210618cee9f28e0129ce858386eae175c55abfc6b9c"
+      }
+    ],
+    "attestationManifestsPresent": true,
+    "ociVersionLabel": "1.1.7",
+    "registryCheck": "GHCR 对 nas-1.1.7 与 nas-latest 查询返回 HTTP 200，Docker-Content-Digest 均为索引 e03cab…；旧固定标签保留。"
+  },
+  "releaseAssets": [
+    {
+      "name": "StreamVault-1.1.7-SHA256SUMS.txt",
+      "category": "checksum-manifest",
+      "bytes": 458,
+      "sha256": "1ca6fde77128d04f6060af3f463a920f9dd20409eaee7ea9f9fb4d8ae1b98b0a",
+      "sourceCommit": "bc2598f8cf38f01ee095193aa8687af8ccf31ba7",
+      "sourceNote": "五个二进制的总校验清单；458 字节",
+      "githubAssetId": 988062109,
+      "githubApiDigest": "sha256:1ca6fde77128d04f6060af3f463a920f9dd20409eaee7ea9f9fb4d8ae1b98b0a",
+      "githubState": "uploaded",
+      "downloadUrl": "https://github.com/sadsaio/StreamVault/releases/download/v1.1.7/StreamVault-1.1.7-SHA256SUMS.txt"
+    },
+    {
+      "name": "StreamVault-1.1.7.zip",
+      "category": "windows-portable",
+      "bytes": 66433958,
+      "sha256": "59c4967bfd9b65bbab2a494644774badcce800d11b8d75973eae02c645f10364",
+      "sourceCommit": "bc2598f8cf38f01ee095193aa8687af8ccf31ba7",
+      "sourceNote": "Windows x64 便携版；内嵌 Python，解压即用",
+      "githubAssetId": 988062102,
+      "githubApiDigest": "sha256:59c4967bfd9b65bbab2a494644774badcce800d11b8d75973eae02c645f10364",
+      "githubState": "uploaded",
+      "downloadUrl": "https://github.com/sadsaio/StreamVault/releases/download/v1.1.7/StreamVault-1.1.7.zip"
+    },
+    {
+      "name": "StreamVault-1.1.7.zip.sha256",
+      "category": "checksum-sidecar",
+      "bytes": 89,
+      "sha256": "e4b256996584a86b30ff430590702a5c49b9a3cfe2311fe3ff79a212b450d955",
+      "sourceCommit": "bc2598f8cf38f01ee095193aa8687af8ccf31ba7",
+      "sourceNote": "便携包 SHA-256 侧车",
+      "githubAssetId": 988062097,
+      "githubApiDigest": "sha256:e4b256996584a86b30ff430590702a5c49b9a3cfe2311fe3ff79a212b450d955",
+      "githubState": "uploaded",
+      "downloadUrl": "https://github.com/sadsaio/StreamVault/releases/download/v1.1.7/StreamVault-1.1.7.zip.sha256"
+    },
+    {
+      "name": "StreamVault-Setup-1.1.7.exe",
+      "category": "windows-installer",
+      "bytes": 48960258,
+      "sha256": "8f99ff25c230b147cee5495a9dd50addf6cc6a65826692675299978570c83cda",
+      "sourceCommit": "bc2598f8cf38f01ee095193aa8687af8ccf31ba7",
+      "sourceNote": "Windows x64 安装包；未商业签名",
+      "githubAssetId": 988062095,
+      "githubApiDigest": "sha256:8f99ff25c230b147cee5495a9dd50addf6cc6a65826692675299978570c83cda",
+      "githubState": "uploaded",
+      "downloadUrl": "https://github.com/sadsaio/StreamVault/releases/download/v1.1.7/StreamVault-Setup-1.1.7.exe"
+    },
+    {
+      "name": "StreamVault-Setup-1.1.7.exe.sha256",
+      "category": "checksum-sidecar",
+      "bytes": 95,
+      "sha256": "76568570dc8e180a1a680b39e2e6ca27033fa68483ee425ce8cbce647973da23",
+      "sourceCommit": "bc2598f8cf38f01ee095193aa8687af8ccf31ba7",
+      "sourceNote": "安装包 SHA-256 侧车",
+      "githubAssetId": 988062107,
+      "githubApiDigest": "sha256:76568570dc8e180a1a680b39e2e6ca27033fa68483ee425ce8cbce647973da23",
+      "githubState": "uploaded",
+      "downloadUrl": "https://github.com/sadsaio/StreamVault/releases/download/v1.1.7/StreamVault-Setup-1.1.7.exe.sha256"
+    },
+    {
+      "name": "StreamVault_1.1.5_arm.fpk",
+      "category": "historical-fnos-desktop-entry-arm64",
+      "bytes": 363289,
+      "sha256": "ab55bc928f75891b5571b5ee8de73b181588af3690b9c624ee4a509894a38309",
+      "sourceCommit": "historical-v1.1.5-entry",
+      "sourceNote": "历史入口壳逐字节兼容副本；不升级后端",
+      "githubAssetId": 988062166,
+      "githubApiDigest": "sha256:ab55bc928f75891b5571b5ee8de73b181588af3690b9c624ee4a509894a38309",
+      "githubState": "uploaded",
+      "downloadUrl": "https://github.com/sadsaio/StreamVault/releases/download/v1.1.7/StreamVault_1.1.5_arm.fpk"
+    },
+    {
+      "name": "StreamVault_1.1.5_arm.fpk.sha256",
+      "category": "checksum-sidecar",
+      "bytes": 92,
+      "sha256": "d4aff03ce46c64c31dd39ff025d3144f722b319c774f6f67319eb903b44ea003",
+      "sourceCommit": "historical-v1.1.5-entry",
+      "sourceNote": "历史入口壳 SHA-256 侧车",
+      "githubAssetId": 988062194,
+      "githubApiDigest": "sha256:d4aff03ce46c64c31dd39ff025d3144f722b319c774f6f67319eb903b44ea003",
+      "githubState": "uploaded",
+      "downloadUrl": "https://github.com/sadsaio/StreamVault/releases/download/v1.1.7/StreamVault_1.1.5_arm.fpk.sha256"
+    },
+    {
+      "name": "StreamVault_1.1.7_arm.fpk",
+      "category": "fnos-desktop-entry-arm64",
+      "bytes": 363326,
+      "sha256": "ea35b05df5654daa73977bdec670ef4843fa3621d2df2001a829514ace899f65",
+      "sourceCommit": "bc2598f8cf38f01ee095193aa8687af8ccf31ba7",
+      "sourceNote": "fnOS ARM64 轻量入口壳；自有真机应用中心从 1.1.6 原位升级",
+      "githubAssetId": 988062193,
+      "githubApiDigest": "sha256:ea35b05df5654daa73977bdec670ef4843fa3621d2df2001a829514ace899f65",
+      "githubState": "uploaded",
+      "downloadUrl": "https://github.com/sadsaio/StreamVault/releases/download/v1.1.7/StreamVault_1.1.7_arm.fpk"
+    },
+    {
+      "name": "StreamVault_1.1.7_arm.fpk.sha256",
+      "category": "checksum-sidecar",
+      "bytes": 92,
+      "sha256": "99d95fcc84180e87221ccefedec36b6c055da95bafba5441f2637bb64199bb68",
+      "sourceCommit": "bc2598f8cf38f01ee095193aa8687af8ccf31ba7",
+      "sourceNote": "ARM64 入口壳 SHA-256 侧车",
+      "githubAssetId": 988062251,
+      "githubApiDigest": "sha256:99d95fcc84180e87221ccefedec36b6c055da95bafba5441f2637bb64199bb68",
+      "githubState": "uploaded",
+      "downloadUrl": "https://github.com/sadsaio/StreamVault/releases/download/v1.1.7/StreamVault_1.1.7_arm.fpk.sha256"
+    },
+    {
+      "name": "StreamVault_1.1.7_x86.fpk",
+      "category": "fnos-desktop-entry-x86_64",
+      "bytes": 363334,
+      "sha256": "42c64dc816eb3a4ed0fbae9b71c2028556bd0a56c8c9758b51176012afd3bc09",
+      "sourceCommit": "bc2598f8cf38f01ee095193aa8687af8ccf31ba7",
+      "sourceNote": "fnOS x86_64 轻量入口壳；模拟器验证，非 x86 真机",
+      "githubAssetId": 988062273,
+      "githubApiDigest": "sha256:42c64dc816eb3a4ed0fbae9b71c2028556bd0a56c8c9758b51176012afd3bc09",
+      "githubState": "uploaded",
+      "downloadUrl": "https://github.com/sadsaio/StreamVault/releases/download/v1.1.7/StreamVault_1.1.7_x86.fpk"
+    },
+    {
+      "name": "StreamVault_1.1.7_x86.fpk.sha256",
+      "category": "checksum-sidecar",
+      "bytes": 92,
+      "sha256": "bf4282a578f54f066a708ed4e58878dda1d3832446dbe1049de029736516ce71",
+      "sourceCommit": "bc2598f8cf38f01ee095193aa8687af8ccf31ba7",
+      "sourceNote": "x86 入口壳 SHA-256 侧车",
+      "githubAssetId": 988062391,
+      "githubApiDigest": "sha256:bf4282a578f54f066a708ed4e58878dda1d3832446dbe1049de029736516ce71",
+      "githubState": "uploaded",
+      "downloadUrl": "https://github.com/sadsaio/StreamVault/releases/download/v1.1.7/StreamVault_1.1.7_x86.fpk.sha256"
+    }
+  ],
+  "verification": {
+    "offlineUnitTests": {
+      "command": "PYTHONPATH=vendor python -S -m unittest discover -s tests -v",
+      "result": "Ran 25 tests",
+      "status": "OK",
+      "skipped": 1,
+      "skipReason": "仅 POSIX 拥有的 AES-GCM 分支在 Windows 跳过；Linux CI 覆盖"
+    },
+    "windowsArtifactChecks": {
+      "report": "work/verify_release_117_report.json",
+      "reportSha256": "0559650568d635cc64ffef7e0edd9fbb66165102ffe50df8a84d3238617214c0",
+      "ok": true,
+      "zip": {
+        "entries": 2607,
+        "crc_all_ok": true,
+        "forbidden_entries": 0,
+        "top_level": [
+          "LICENSE",
+          "README.md",
+          "THIRD_PARTY_NOTICES.md",
+          "docs",
+          "python",
+          "requirements.txt",
+          "run.py",
+          "start.bat",
+          "streamvault",
+          "tests",
+          "vendor",
+          "web"
+        ],
+        "version_markers": "1.1.7",
+        "post_route_in_zip": true,
+        "feedback_route_module_tests_ui_docs_in_zip": true,
+        "openlist_transient_fix_and_regression_tests_in_zip": true
+      },
+      "bundledVersion": "星舷录播 StreamVault 1.1.7",
+      "bundledDiagnose": {
+        "exit": 0,
+        "version": "1.1.7",
+        "platform": "win32",
+        "admin_auth": false,
+        "ffmpeg_found": true
+      },
+      "health": {
+        "http": 200,
+        "content_type": "application/json",
+        "body": "{\"ok\":true,\"status\":\"ok\",\"service\":\"streamvault\",\"version\":\"1.1.7\",\"auth_required\":false}"
+      },
+      "qrPollPost": {
+        "http": 200,
+        "content_type": "application/json",
+        "json_parsed": true,
+        "top_level_keys": [
+          "message",
+          "ok",
+          "status"
+        ],
+        "status_field": "expired"
+      },
+      "index": {
+        "http": 200,
+        "bytes": 15689,
+        "contains_v1.1.7": true
+      },
+      "feedbackRouteHttp": {
+        "http": 200,
+        "content_type": "application/json",
+        "route_reachable_not_404_405": true
+      },
+      "bundledPackagedNasTests": {
+        "exit": 0,
+        "summary": "Ran 8 tests in 0.921s, OK (skipped=1)"
+      },
+      "sidecars": {
+        "StreamVault-1.1.7.zip": {
+          "bytes": 66433958,
+          "sha256": "59c4967bfd9b65bbab2a494644774badcce800d11b8d75973eae02c645f10364",
+          "sidecar_verified": true
+        },
+        "StreamVault-Setup-1.1.7.exe": {
+          "bytes": 48960258,
+          "sha256": "8f99ff25c230b147cee5495a9dd50addf6cc6a65826692675299978570c83cda",
+          "sidecar_verified": true
+        }
+      },
+      "note": "在解压便携包内用实际内置 Python 验证；安装包未商业签名。"
+    },
+    "fnosEntryRepack": {
+      "report": "work/fpk_repack_117_result.json",
+      "reportSha256": "43a78a99ce82b5d811de4219cb021e37c17aa77c738e1caa5327026962ca86f8",
+      "template": {
+        "path": "dist\\fnos\\StreamVault_1.1.6_arm.fpk",
+        "size": 363325,
+        "sha256": "ea9eae8a9dc910bbf235679366de4a85b278ef9019de43a4743b1049297e56c9"
+      },
+      "x86": {
+        "path": "dist\\fnos\\StreamVault_1.1.7_x86.fpk",
+        "version": "1.1.7",
+        "platform": "amd64",
+        "size": 363334,
+        "sha256": "42c64dc816eb3a4ed0fbae9b71c2028556bd0a56c8c9758b51176012afd3bc09",
+        "app_tgz_size": 160030,
+        "app_tgz_md5": "baa89696127e75ee4578e524b72c1448",
+        "inner_tar_size": 168960,
+        "outer_tar_size": 399360,
+        "launcher_size": 317,
+        "launcher_sha256": "b51240c9ca1dd31fe0d62d64590ad96b8d686121cf5a5917a0129ca66825bc1d",
+        "gzip_header": "1f8b08000000000000ff",
+        "manifest": {
+          "appname": "streamvault",
+          "version": "1.1.7",
+          "platform": "amd64",
+          "fpk_version": "1.1.7",
+          "checksum": "baa89696127e75ee4578e524b72c1448"
+        }
+      },
+      "arm": {
+        "path": "dist\\fnos\\StreamVault_1.1.7_arm.fpk",
+        "version": "1.1.7",
+        "platform": "arm",
+        "size": 363326,
+        "sha256": "ea35b05df5654daa73977bdec670ef4843fa3621d2df2001a829514ace899f65",
+        "app_tgz_size": 160027,
+        "app_tgz_md5": "3218cdf43410611a61ac66a780bc5b6a",
+        "inner_tar_size": 168960,
+        "outer_tar_size": 399360,
+        "launcher_size": 316,
+        "launcher_sha256": "fe1b97c6f1491d4c7e0c99f693813e732afea3ac16eee2f2771314f83ab5118a",
+        "gzip_header": "1f8b08000000000000ff",
+        "manifest": {
+          "appname": "streamvault",
+          "version": "1.1.7",
+          "platform": "arm",
+          "fpk_version": "1.1.7",
+          "checksum": "3218cdf43410611a61ac66a780bc5b6a"
+        }
+      },
+      "x86Validation": "本地 Linux 兼容模拟器 install/config/start/stop/启动检查，不是 x86 真机",
+      "armValidation": "自有 ARM64 fnOS 真机应用中心原位升级，见 selfHostedNas.armEntry"
+    },
+    "releaseApi": {
+      "allAssetsUploaded": true,
+      "count": 11,
+      "allSizesAndSha256MatchedLocal": true,
+      "releaseUrl": "https://github.com/sadsaio/StreamVault/releases/tag/v1.1.7",
+      "tagTarget": "bc2598f8cf38f01ee095193aa8687af8ccf31ba7"
+    }
+  },
+  "selfHostedNas": {
+    "device": "维护者自有 ARM64 fnOS（真机，非模拟器）",
+    "upgradeDate": "2027-01-02",
+    "backend": {
+      "previous": {
+        "version": "1.1.6",
+        "containerId": "b4060bcdd485152a78ccece6706d35f698a5edb0f83d20c76f28b680ad2515d9",
+        "imageId": "sha256:35b5c834e61cf51c262be7911a4cab826f6d9807fcb931c89eaaf995b228835e",
+        "imagePreservedForRollback": true
+      },
+      "pull": {
+        "officialGhcrDirect": "失败 errno 52428822",
+        "mirror": "ghcr.nju.edu.cn/sadsaio/streamvault:nas-1.1.7",
+        "mirrorResolvedIndexDigest": "e03cab396dcf806a474e2f063e3be1cea2dd2c05560f66b96c8bfa47fa2f1e9e",
+        "success": true
+      },
+      "target": {
+        "imageId": "sha256:88a0825ed7a04bfe492e1210618cee9f28e0129ce858386eae175c55abfc6b9c",
+        "repoDigest": "ghcr.nju.edu.cn/sadsaio/streamvault@sha256:e03cab396dcf806a474e2f063e3be1cea2dd2c05560f66b96c8bfa47fa2f1e9e",
+        "sizeBytes": 780541822
+      },
+      "recreatedContainer": {
+        "name": "/streamvault",
+        "id": "c8ee4258be065ac219d0a5e212a0f08538f05ef49fcc9c943b456feedbcde28c",
+        "state": "running",
+        "health": "healthy",
+        "restartPolicy": "always",
+        "portMapping": "8765/tcp -> 8765",
+        "mountsPreserved": [
+          "/vol4/1000/StreamVault/recordings -> /recordings (rw)",
+          "/vol4/1000/StreamVault/data -> /data (rw)"
+        ],
+        "entrypoint": [
+          "/usr/bin/tini",
+          "--",
+          "/usr/local/bin/streamvault-entrypoint"
+        ],
+        "cmd": [
+          "python",
+          "-u",
+          "run.py",
+          "--headless",
+          "--host",
+          "0.0.0.0",
+          "--port",
+          "8765"
+        ]
+      },
+      "healthEndpoint": {
+        "ok": true,
+        "status": "ok",
+        "service": "streamvault",
+        "version": "1.1.7",
+        "auth_required": true
+      },
+      "loginPageMainJs": {
+        "http": 200,
+        "bytes": 58559
+      },
+      "evidence": [
+        "work/nas_before_upgrade_117.txt",
+        "work/nas_reupgrade_117_final.log",
+        "work/nas_reupgrade_117_final.py"
+      ],
+      "evidenceSha256": {
+        "nas_before_upgrade_117.txt": "cc33968f380813ec9013f7a985c1c580808110ec4c4b2ae8958b00f45271b27b",
+        "nas_reupgrade_117_final.log": "218e7dc15dad4e3f944483f7028741eea62a4cc5ee922d79958428d7aac3e316",
+        "nas_reupgrade_117_final.py": "fc4f4af7c956a04d48bb3c4888ee22a67f1a5de842ede4fad231868ee10540df"
+      }
+    },
+    "armEntry": {
+      "package": "StreamVault_1.1.7_arm.fpk",
+      "bytes": 363326,
+      "sha256": "ea35b05df5654daa73977bdec670ef4843fa3621d2df2001a829514ace899f65",
+      "fromVersion": "1.1.6",
+      "toVersion": "1.1.7",
+      "appName": "streamvault",
+      "displayName": "星舷录播",
+      "installType": "volume / 存储空间4",
+      "transport": "文件上传 -> fnOS 应用中心更新任务（未签名本地包，signature_missing 经确认）",
+      "downloadTaskId": "file_1798871041242159605",
+      "progressPercent": 100,
+      "taskStatus": "success",
+      "appStatus": "running",
+      "reportedVersion": "1.1.7",
+      "isNativeEntryOnly": true,
+      "dockerBackend": false,
+      "note": "应用中心版本只说明入口壳元数据；真正的录制后端由 backend 独立升级并验证。",
+      "evidence": [
+        "work/nas_appcenter_update_117_log.json",
+        "work/nas_appcenter_update_117_state.json",
+        "work/nas_appcenter_117_watch.log"
+      ],
+      "evidenceSha256": {
+        "nas_appcenter_update_117_log.json": "e9f44ccf3778b8b4e02898635e0c2eeacd63c91e7f84d17c8afbac51db888e5c",
+        "nas_appcenter_update_117_state.json": "fbcc56dc0d4eb2fa9e14269325c93fa44de4e870f56c577296fe28bbc67a9428",
+        "nas_appcenter_117_watch.log": "4d487390ff557df1d31147c507ea92b3e4ac1d1ec961bd8aa1682179ba45e956"
+      }
+    }
+  },
+  "knownLimitations": [
+    "Windows 安装包没有商业 Authenticode 代码签名，SmartScreen 可能提示未知发布者；请核对 SHA-256。",
+    "两个 fnOS .fpk 都是未签名的本地入口壳（仅 ~363 KB 元数据/入口，不含 Python 后端、不新增数据权限）；x86 仅模拟器验证，ARM 为自有真机实测。",
+    "自有 NAS 直接拉官方 ghcr.io 失败 errno 52428822，使用能解析到同一已核验索引 digest 的 ghcr.nju.edu.cn 镜像源成功。",
+    "本轮未重做真实直播流长时间录制、转码或 B 站投稿；健康检查与单测不外推为全链路实测。",
+    "容器内 127.0.0.1:5244 指向容器自身；如 OpenList 在 NAS 主机或另一设备，应填 NAS 可访问的局域网地址。"
+  ],
+  "generatedAt": "2027-01-02T06:34:59Z"
+}
