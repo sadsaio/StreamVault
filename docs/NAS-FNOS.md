@@ -121,7 +121,12 @@ OpenList 的管理员密码在 Linux 上使用 AES-256-GCM 加密后落盘，密
 
 ### 飞牛桌面入口（ARM64 / x86_64 可选安装壳）
 
-只拉取 Docker 镜像不会自动在飞牛桌面创建图标。桌面入口 fpk 是**未签名的轻量安装壳**，由飞牛应用中心管理应用注册与图标，本身不包含业务后端，也不决定容器镜像版本。可从 [v1.1.6 Release](https://github.com/sadsaio/StreamVault/releases/tag/v1.1.6) 取得与当前容器版同号的新构建 `StreamVault_1.1.6_x86.fpk`，AMD64／x86_64 飞牛设备可按下方步骤手动安装；ARM64 设备继续使用已在真实飞牛设备验证过入口、图标与打开登录页的 [v1.1.5 ARM64 fpk](https://github.com/sadsaio/StreamVault/releases/download/v1.1.5/StreamVault_1.1.5_arm.fpk)。两个入口都只打开本机 Docker 容器提供的 `http://127.0.0.1:8765/`，安装 ARM64 的 1.1.5 图标壳不会把容器降级，实际功能版本始终以 `docker inspect` 的镜像 digest 和 `/api/version` 为准。每个 fpk 的 SHA-256 见 Release 同目录的 `.sha256` 侧车文件及发布说明。
+只拉取 Docker 镜像不会自动在飞牛桌面创建图标。桌面入口 fpk 是**未签名的轻量安装壳**，由飞牛应用中心管理应用注册与图标，本身不包含业务后端；它的 manifest 记录入口的软件版本，但不决定容器镜像版本。可从 [v1.1.6 Release](https://github.com/sadsaio/StreamVault/releases/tag/v1.1.6) 取得两份同号入口包：
+
+- `StreamVault_1.1.6_arm.fpk`（363,325 字节，SHA-256 `ea9eae8a9dc910bbf235679366de4a85b278ef9019de43a4743b1049297e56c9`）：ARM64，`manifest` 的 `version` / `fpk_version` 均为 `1.1.6`、`platform=arm`、`source=thirdparty`。它由曾在真机验证过图标与打开登录页的 1.1.5 入口模板更新版本元数据后重打包，仍只是入口壳，不包含业务后端。2027-01-02 在维护者自有 ARM64 fnOS 上，应用中心从已安装的 1.1.5 入口直接升级该包成功：系统如实提示 `signature_missing`（未做商店签名，本地核对指纹后由维护者确认继续），任务进度到 100%，安装信息返回 `version=1.1.6`、`status=running`，应用中心显示 1.1.6。
+- `StreamVault_1.1.6_x86.fpk`（363,336 字节，SHA-256 `791a60685875bf085f50ab01c8e002ea51b953f1fadeb47b262685070707b84a`）：x86_64／AMD64，仅在本地 Linux 兼容模拟器验证 install/config/start/stop 钩子与启动器，**不是 x86 飞牛真机实测**。
+
+本 Release 还保留 `StreamVault_1.1.5_arm.fpk` 作为历史入口壳的逐字节兼容副本，方便仍引用旧文件的用户；新装或升级应优先用上面的 1.1.6 ARM64 包。所有这些入口都打开本机 Docker 容器提供的 `http://127.0.0.1:8765/`，不会替代或升级后端。应用中心显示 1.1.6 只证明入口包元数据已更新；实际功能版本始终以 `docker inspect` 的镜像 digest 和 `/api/health`（或 `/api/version`）为准。每个 fpk 的 SHA-256 见 Release 的 `.sha256` 侧车、发布说明及发布记录。
 
 1. 先用本指南第 1–3 节把 Docker 服务启动好，确认 `http://NAS_ADDRESS:8765/api/health` 返回 `ok: true`。
 2. 在 fnOS 应用中心选择手动安装本地 fpk。该包是本地构建、**没有商店签名**；如果系统提示“签名缺失/未验证”，这是实际状态，仅在核对哈希且你信任该来源时继续。这里没有绕过或伪造飞牛签名。
@@ -129,7 +134,7 @@ OpenList 的管理员密码在 Linux 上使用 AES-256-GCM 加密后落盘，密
 
 **边界要讲清楚**：fpk 只负责应用注册、桌面图标和打开 URL，供 fnOS 保持一个 `sv-launcher` 状态进程；**实际录制后端、数据与升级都由 Docker 容器 `streamvault` 管理，不是 fpk 内又打包了一套 Python 服务**。因此启停/卸载这个桌面入口不等于启停/删除容器或数据；请在 fnOS Docker 中操作 `streamvault`。容器创建策略若为 `--restart unless-stopped` 或 `always`，NAS 重启后由 Docker 自动拉起，不依赖打开桌面图标。
 
-已验证范围要分开说：维护者在自己的 ARM64 飞牛设备上用 1.1.5 ARM64 入口 fpk 完成真实安装：应用中心安装进度 100%、桌面列表出现「星舷录播」且图标资源与包内 256px 品牌图一致，点击可打开带 NAS 专属登录页的真实 `8765` 服务；同时容器为 `running (healthy)`、重启策略 `always`、`/data` 与 `/recordings` 绑定到宿主机持久目录。**1.1.6 x86 fpk 只在本地 Linux 兼容模拟器中完成了 install/config/start/stop 钩子与启动器验证，不是 x86 飞牛真机实测**；它与 ARM64 入口共用同一套未签名应用注册、图标资源和 URL 打开机制，权限配置保持 `run-as=package`、用户／组 `streamvault`，没有新增 `data-share` 或额外目录权限。1.1.6 ARM64 容器镜像在真实 ARM64 飞牛设备上的运行验收见 Release 发布记录。
+已验证范围要分开说：维护者在自己的 ARM64 飞牛设备上用 1.1.5 ARM64 入口 fpk 完成真实安装：应用中心安装进度 100%、桌面列表出现「星舷录播」且图标资源与包内 256px 品牌图一致，点击可打开带 NAS 专属登录页的真实 `8765` 服务；同时容器为 `running (healthy)`、重启策略 `always`、`/data` 与 `/recordings` 绑定到宿主机持久目录。**1.1.6 x86 fpk 只在本地 Linux 兼容模拟器中完成了 install/config/start/stop 钩子与启动器验证，不是 x86 飞牛真机实测**；它与 ARM64 入口共用同一套未签名应用注册、图标资源和 URL 打开机制，权限配置保持 `run-as=package`、用户／组 `streamvault`，没有新增 `data-share` 或额外目录权限。**1.1.6 ARM64 fpk 已在维护者自有 ARM64 fnOS 应用中心完成真实增量升级**：从 1.1.5 入口升级为 `version=1.1.6`、`running`，验证的是入口壳的签名提示、指纹确认、应用注册/元数据更新与运行状态；它不是后端功能实测。1.1.6 ARM64 容器镜像在同一台真实 ARM64 飞牛设备上的独立运行验收（最终镜像 digest、健康、UI 标记、绑定卷）见 Release 发布记录。
 
 ## 5. 运维与升级
 

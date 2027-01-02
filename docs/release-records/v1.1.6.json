@@ -28,7 +28,8 @@
   "changesHighlight": [
     "Shared Windows/NAS QR login polling regression fix: POST /api/bili/qr/poll is registered as POST.",
     "Floating one-click feedback entry and POST /api/feedback/report with locally sanitized diagnostics; feedback images/QR content are not collected.",
-    "Final code tree includes the Windows and NAS updates; the final container includes the feedback backend and frontend assets."
+    "Final code tree includes the Windows and NAS updates; the final container includes the feedback backend and frontend assets.",
+    "Rebuilt optional fnOS ARM64 desktop entry-point shell at unified version 1.1.6 and verified an in-place App Center update from 1.1.5 on the maintainer's own ARM64 fnOS. The fpk is only an unsigned launcher entry; the separately verified final Docker image remains the actual backend."
   ],
   "release": {
     "id": 507200779,
@@ -42,7 +43,7 @@
     "prerelease": false,
     "isLatest": true,
     "assetsVerifiedState": "uploaded",
-    "assetCount": 9
+    "assetCount": 11
   },
   "ci": {
     "workflow": "NAS container · amd64 + arm64",
@@ -121,6 +122,15 @@
       "sourceNote": "Entry-point-only package, byte-identical to the pre-feedback 1.1.6 x86 fpk. It contains no application backend, so no backend code is stale. Install/config/start/stop hooks and launch were exercised in a local Linux-compatible simulator, not on a real x86 fnOS device. run-as=package and group streamvault; no data-share permission. Users run the final Docker backend."
     },
     {
+      "name": "StreamVault_1.1.6_arm.fpk",
+      "category": "fnOS ARM64 desktop launcher (optional, rebuilt 1.1.6 entry shell)",
+      "bytes": 363325,
+      "sha256": "ea9eae8a9dc910bbf235679366de4a85b278ef9019de43a4743b1049297e56c9",
+      "sourceCommit": null,
+      "sourceRelease": "rebuilt on top of the real-device-verified v1.1.5 ARM entry-point template",
+      "sourceNote": "Entry-point-only unsigned fnOS package, repacked for v1.1.6 with manifest version=fpk_version=1.1.6, platform=arm. It does not embed the Python/backend service; the real backend remains the separately verified final Docker container. Privilege stays run-as=package with user/group streamvault; config/resource has only port-config and systemd-unit, no data-share. On 2027-01-02 the maintainer's own ARM64 fnOS installed it as a local App Center update from the installed 1.1.5 entry shell: signature_missing was shown, local fingerprint confirmation was required, the task reached progress 100, and installed app info reported version 1.1.6 and status running."
+    },
+    {
       "name": "StreamVault_1.1.5_arm.fpk",
       "category": "fnOS ARM64 desktop launcher (optional, historical shell copy)",
       "bytes": 363289,
@@ -154,6 +164,14 @@
       "sourceNote": "SHA-256 sidecar for the x86 launcher."
     },
     {
+      "name": "StreamVault_1.1.6_arm.fpk.sha256",
+      "category": "Checksums",
+      "bytes": 92,
+      "sha256": "01af55c6fbb4050f12432fd0af9a7667402004bbab4321d4bd8ed656b593d494",
+      "sourceCommit": null,
+      "sourceNote": "SHA-256 sidecar for the rebuilt v1.1.6 ARM64 entry-point fpk (normalized ASCII 'hash *filename' form)."
+    },
+    {
       "name": "StreamVault_1.1.5_arm.fpk.sha256",
       "category": "Checksums",
       "bytes": 92,
@@ -164,10 +182,10 @@
     {
       "name": "StreamVault-1.1.6-SHA256SUMS.txt",
       "category": "Checksums",
-      "bytes": 366,
-      "sha256": "909343801fa8ffdcdbdc64cc32465d34545b24b45c0ce2b3eff72d788121ac32",
+      "bytes": 458,
+      "sha256": "fa4bb5b782b0de91eb8c3c61a57c5976fdb3c15a275fd38a00e306c38d06f19d",
       "sourceCommit": null,
-      "sourceNote": "Combined SHA-256 manifest for the four payloads."
+      "sourceNote": "Combined SHA-256 manifest for five payloads: final Windows installer/ZIP, rebuilt v1.1.6 x86 and ARM64 fnOS entry-point shells, and the byte-identical historical v1.1.5 ARM compatibility copy."
     }
   ],
   "verification": {
@@ -185,7 +203,7 @@
       "localReport": "work/verify_release_116_report.json (local build evidence)."
     },
     "localContainerTests": "CI job Python + encrypted vault + real container smoke succeeded, including the Linux/real-container run for the final code. A separate CI publish job built and pushed the multi-architecture image; both jobs succeeded.",
-    "releaseApi": "All nine uploaded assets were read back through the GitHub Release API. Name, byte size and SHA-256 digest matched the local final files; sidecars and the combined manifest match the payload hashes above."
+    "releaseApi": "All eleven uploaded assets were read back through the GitHub Release API after the final ARM64 entry-point package and refreshed manifest were uploaded. State was uploaded for every asset; reported byte sizes and SHA-256 digests matched the local final files. This includes the rebuilt StreamVault_1.1.6_arm.fpk (363325 bytes, ea9eae8a9dc910bbf235679366de4a85b278ef9019de43a4743b1049297e56c9), its 92-byte sidecar (01af55c6fbb4050f12432fd0af9a7667402004bbab4321d4bd8ed656b593d494), the refreshed 458-byte five-payload StreamVault-1.1.6-SHA256SUMS.txt (fa4bb5b782b0de91eb8c3c61a57c5976fdb3c15a275fd38a00e306c38d06f19d), the previously published Windows assets and container digests unchanged."
   },
   "selfHostedNas": {
     "os": "fnOS",
@@ -247,12 +265,60 @@
       "appJsContainsFeedbackFab": true
     },
     "preserved": "Existing data and recordings bind mounts, port, restart policy and environment were retained. The prior v1.1.5 image and the old official-tag image record were not deleted.",
-    "verifiedScope": "Final container identity, healthy status, HTTP health/version, delivery of the new UI asset marker, and preserved read-write mounts. No claim is made that a live broadcast was recorded end-to-end during this upgrade."
+    "verifiedScope": "Final container identity, healthy status, HTTP health/version, delivery of the new UI asset marker, and preserved read-write mounts. No claim is made that a live broadcast was recorded end-to-end during this upgrade.",
+    "arm64LauncherUpgrade": {
+      "date": "2027-01-02",
+      "deviceOwnership": "maintainer's own ARM64 fnOS (same device as the final container verification)",
+      "scope": "Optional desktop entry-point shell only; independent of the backend container upgrade recorded above.",
+      "previousEntryVersion": "1.1.5",
+      "targetPackage": "StreamVault_1.1.6_arm.fpk",
+      "packageBytes": 363325,
+      "packageSha256": "ea9eae8a9dc910bbf235679366de4a85b278ef9019de43a4743b1049297e56c9",
+      "signature": {
+        "storeSigned": false,
+        "reportedStatus": "signature_missing",
+        "confirmation": "maintainer reviewed and confirmed the local unsigned-package fingerprint",
+        "fingerprint": "21f8d0cce00aebe87c339d28f4304a6790ec893fc6d7ac85f81849965bfa0271"
+      },
+      "appCenterTask": {
+        "taskId": "1798862017567995116-streamvault",
+        "operation": "local update of the installed streamvault fpk",
+        "observedProgressPercent": [
+          0,
+          25,
+          30,
+          35,
+          100
+        ],
+        "observedTerminalStatus": 2,
+        "completed": true
+      },
+      "installedRecord": {
+        "version": "1.1.6",
+        "status": "running"
+      },
+      "appCenterReportedVersion": "1.1.6",
+      "httpHealthAfterEntryUpgrade": {
+        "ok": true,
+        "status": "ok",
+        "service": "streamvault",
+        "version": "1.1.6",
+        "auth_required": true
+      },
+      "evidence": [
+        "fnOS App Center task progress/status responses",
+        "fnOS installed application info/query responses showing version 1.1.6 and running",
+        "maintainer screenshot of App Center app details showing current version 1.1.6, publisher local-build, source manual install",
+        "non-destructive /api/health GET"
+      ],
+      "verifiedScope": "Unsigned-package warning and local fingerprint confirmation, App Center local update task, application registration/metadata becoming version 1.1.6 and running, and backend health remaining available. The fpk contains only the launcher entry and icon resources; this is not a claim that the backend is bundled in the fpk, nor a full live-stream recording test.",
+      "relationshipToBackend": "The backend remains the final Docker container verified separately above (OCI index sha256:1493e7183ca754f03a56c1268f8875be5abd343dc4d2ad474210e9a0f005e237; arm64 config/local image ID sha256:35b5c834e61cf51c262be7911a4cab826f6d9807fcb931c89eaaf995b228835e; health version 1.1.6)."
+    }
   },
   "knownLimitations": [
-    "No commercial code signing for Windows binaries or fpk launchers.",
+    "No commercial code signing for Windows binaries or fpk launchers. The rebuilt v1.1.6 ARM64 fpk is an unsigned local-build package; fnOS reported signature_missing and required explicit local fingerprint confirmation before installing it.",
     "The x86 fpk is entry-point-only and validated in a Linux-compatible simulator, not on real x86 fnOS hardware.",
-    "The ARM fpk is an unchanged v1.1.5 launcher; installing it is independent of the backend container version.",
+    "The rebuilt v1.1.6 ARM64 fpk is an entry-point-only launcher verified by a real App Center local update from the installed 1.1.5 shell on the maintainer's own device. It contains no application backend and does not upgrade the container; an App Center version of 1.1.6 is entry metadata, not evidence of backend functionality. The historical v1.1.5 ARM shell is retained byte-for-byte as a compatibility copy.",
     "Real-device NAS verification covers the final image, health, UI marker and mounts, not a full live-stream recording, remux/transcode, upload or every new feedback interaction.",
     "The maintainer's fnOS rejected the direct official registry pull with errno 52428822; the applicable container came from a mirror tag with the same verified OCI digest. The direct official tag on that device still points at the earlier local image record.",
     "The Windows feedback diagnostic sanitizer reduces sensitive fields but cannot guarantee removal of every possible user-entered secret."
